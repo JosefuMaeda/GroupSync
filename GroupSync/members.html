@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GroupSync — Members</title>
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    .table-responsive { overflow-x: auto; }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.92rem;
+    }
+    .data-table th {
+      padding: 14px 18px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-color);
+    }
+    .data-table td {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border-color);
+      vertical-align: middle;
+    }
+    .data-table tr:last-child td { border-bottom: none; }
+    .member-cell {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .member-avatar-sm {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .remove-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 6px;
+    }
+    .remove-btn:hover {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-logo">
+        <div class="brand-icon"><i data-lucide="users"></i></div>
+        <span>GroupSync</span>
+      </div>
+      <nav class="nav-menu">
+        <a href="dashboard.html" class="nav-item" data-page="dashboard">
+          <i data-lucide="layout-dashboard"></i><span>Dashboard</span>
+        </a>
+        <a href="projects.html" class="nav-item" data-page="projects">
+          <i data-lucide="folder"></i><span>My Projects</span>
+        </a>
+        <a href="tasks.html" class="nav-item" data-page="tasks">
+          <i data-lucide="check-square"></i><span>Tasks</span>
+        </a>
+        <a href="resources.html" class="nav-item" data-page="resources">
+          <i data-lucide="file-text"></i><span>Resources</span>
+        </a>
+        <a href="members.html" class="nav-item" data-page="members">
+          <i data-lucide="users"></i><span>Members</span>
+        </a>
+        <a href="reports.html" class="nav-item" data-page="reports">
+          <i data-lucide="bar-chart-2"></i><span>Reports</span>
+        </a>
+        <a href="settings.html" class="nav-item" data-page="settings">
+          <i data-lucide="settings"></i><span>Settings</span>
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="#" class="nav-item" id="logoutBtn">
+          <i data-lucide="log-out"></i><span>Log Out</span>
+        </a>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="search-box">
+          <i data-lucide="search"></i>
+          <input type="text" id="memberSearch" placeholder="Search projects, tasks, or members..." />
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-btn" id="notifBellBtn" aria-label="Notifications">
+            <i data-lucide="bell"></i>
+            <span class="notif-dot"></span>
+          </button>
+          <div class="notif-dropdown" id="notifDropdown"></div>
+          <div class="user-avatar" id="topbarAvatar">A</div>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <div class="page-header">
+          <div class="page-title">
+            <h1>Members</h1>
+            <p>Manage your project members and their roles.</p>
+          </div>
+          <button class="btn btn-primary" id="openInviteBtn">
+            <i data-lucide="plus"></i> Invite Member
+          </button>
+        </div>
+
+        <div class="card" style="padding: 8px 0;">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Member</th>
+                  <th>Role</th>
+                  <th>Assigned</th>
+                  <th>Completed</th>
+                  <th>Joined</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="membersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Invite Member Modal -->
+  <div class="modal-backdrop" id="inviteModal">
+    <div class="modal-box">
+      <h2 style="margin-bottom: 16px;">Invite Team Member</h2>
+      <form id="inviteForm">
+        <div class="form-group">
+          <label for="invName">Member Name</label>
+          <input type="text" id="invName" class="form-control" placeholder="e.g., Carla S." required />
+        </div>
+        <div class="form-group">
+          <label for="invEmail">Student Email</label>
+          <input type="email" id="invEmail" class="form-control" placeholder="e.g., carla@g.batstate-u.edu.ph" required />
+        </div>
+        <div class="form-group">
+          <label for="invRole">Role</label>
+          <select id="invRole" class="form-control">
+            <option value="Member" selected>Member</option>
+            <option value="Owner">Owner</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" id="closeInviteBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Send Invitation</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/calculations.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      window.GroupSync.UI.initShell('members');
+
+      function renderMembers() {
+        const data = window.GroupSync.Storage.getData();
+        const query = document.getElementById('memberSearch').value.toLowerCase();
+        const filtered = data.members.filter(m =>
+          m.name.toLowerCase().includes(query) || m.role.toLowerCase().includes(query)
+        );
+
+        document.getElementById('membersTableBody').innerHTML = filtered.map(m => {
+          const isOwner = m.role === 'Owner';
+          const avatarBg = isOwner ? '#2563EB' : '#DBEAFE';
+          const avatarText = isOwner ? '#FFFFFF' : '#1E40AF';
+          return `
+            <tr>
+              <td>
+                <div class="member-cell">
+                  <span class="member-avatar-sm" style="background:${avatarBg}; color:${avatarText};">${m.initials}</span>
+                  <strong>${m.name}</strong>
+                </div>
+              </td>
+              <td>
+                <span class="badge ${isOwner ? 'badge-owner' : 'badge-member'}">${m.role}</span>
+              </td>
+              <td>${m.assigned}</td>
+              <td>${m.completed}</td>
+              <td>${m.joined}</td>
+              <td>
+                ${!isOwner ? `
+                  <button class="remove-btn" title="Remove member" onclick="removeMember('${m.id}', '${m.name.replace(/'/g, "\\'")}')">
+                    <i data-lucide="user-minus" style="width:16px; height:16px;"></i>
+                  </button>
+                ` : '<span style="color:var(--text-muted); font-size:0.8rem;">—</span>'}
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      window.removeMember = function (id, name) {
+        if (confirm(`Remove ${name} from this project?`)) {
+          const data = window.GroupSync.Storage.getData();
+          data.members = data.members.filter(m => m.id !== id);
+          window.GroupSync.Storage.saveData(data);
+          renderMembers();
+          window.GroupSync.UI.showToast(`${name} removed from project`);
+        }
+      };
+
+      renderMembers();
+      document.getElementById('memberSearch').addEventListener('input', renderMembers);
+
+      const modal = document.getElementById('inviteModal');
+      document.getElementById('openInviteBtn').addEventListener('click', () => modal.classList.add('open'));
+      document.getElementById('closeInviteBtn').addEventListener('click', () => modal.classList.remove('open'));
+
+      document.getElementById('inviteForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const data = window.GroupSync.Storage.getData();
+        const name = document.getElementById('invName').value.trim();
+        const initials = name.split(' ').map(p => p[0]).join('').toUpperCase().slice(0, 2);
+
+        data.members.push({
+          id: 'mem-' + Date.now(),
+          initials: initials || 'M',
+          name: name,
+          role: document.getElementById('invRole').value,
+          assigned: 0,
+          completed: 0,
+          joined: 'Nov 23, 2026',
+          color: '#0EA5E9'
+        });
+        window.GroupSync.Storage.saveData(data);
+        modal.classList.remove('open');
+        e.target.reset();
+        renderMembers();
+        window.GroupSync.UI.showToast(`Invitation sent to ${name}!`);
+      });
+    });
+  </script>
+</body>
+</html>
