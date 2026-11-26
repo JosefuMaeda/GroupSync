@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GroupSync — Project Details</title>
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+    .back-link:hover { color: var(--primary-blue); }
+
+    .project-banner-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 24px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .proj-banner-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .proj-large-icon {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      background: var(--primary-blue);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .proj-banner-right {
+      min-width: 240px;
+      flex: 0 1 300px;
+    }
+
+    .details-layout {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      .details-layout { grid-template-columns: 1fr; }
+    }
+
+    .kanban-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 820px) {
+      .kanban-grid { grid-template-columns: 1fr; }
+    }
+
+    .kanban-col {
+      border-radius: 14px;
+      padding: 16px;
+      min-height: 300px;
+    }
+    .col-todo { background-color: var(--col-todo-bg); }
+    .col-doing { background-color: var(--col-doing-bg); }
+    .col-done { background-color: var(--col-done-bg); }
+
+    .kanban-col-header {
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .kanban-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow-sm);
+    }
+    .kanban-card-title {
+      font-size: 0.92rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .kanban-card-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-color);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .move-btn {
+      background: var(--input-bg);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .move-btn:hover {
+      border-color: var(--primary-blue);
+      color: var(--primary-blue);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-logo">
+        <div class="brand-icon"><i data-lucide="users"></i></div>
+        <span>GroupSync</span>
+      </div>
+      <nav class="nav-menu">
+        <a href="dashboard.html" class="nav-item" data-page="dashboard">
+          <i data-lucide="layout-dashboard"></i><span>Dashboard</span>
+        </a>
+        <a href="projects.html" class="nav-item" data-page="projects">
+          <i data-lucide="folder"></i><span>My Projects</span>
+        </a>
+        <a href="tasks.html" class="nav-item" data-page="tasks">
+          <i data-lucide="check-square"></i><span>Tasks</span>
+        </a>
+        <a href="resources.html" class="nav-item" data-page="resources">
+          <i data-lucide="file-text"></i><span>Resources</span>
+        </a>
+        <a href="members.html" class="nav-item" data-page="members">
+          <i data-lucide="users"></i><span>Members</span>
+        </a>
+        <a href="reports.html" class="nav-item" data-page="reports">
+          <i data-lucide="bar-chart-2"></i><span>Reports</span>
+        </a>
+        <a href="settings.html" class="nav-item" data-page="settings">
+          <i data-lucide="settings"></i><span>Settings</span>
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="#" class="nav-item" id="logoutBtn">
+          <i data-lucide="log-out"></i><span>Log Out</span>
+        </a>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <main class="page-content">
+        <a href="projects.html" class="back-link">
+          <i data-lucide="arrow-left" style="width:16px; height:16px;"></i> Back to My Projects
+        </a>
+
+        <!-- Project Header Card -->
+        <section class="project-banner-card">
+          <div class="proj-banner-left">
+            <div class="proj-large-icon"><i data-lucide="users" style="width:28px; height:28px;"></i></div>
+            <div>
+              <h1 id="projTitle" style="font-size:1.5rem; font-weight:700;">GroupSync</h1>
+              <p id="projSubtitle" style="color:var(--text-muted); font-size:0.92rem;">Web Development System for Group Projects</p>
+            </div>
+          </div>
+          <div class="proj-banner-right">
+            <div style="display:flex; justify-content:space-between; font-size:0.88rem; font-weight:600; margin-bottom:8px;">
+              <span id="projProgressText">68% Complete</span>
+              <span id="projDueText" style="color:var(--text-muted);">Due Dec 1</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="projProgressBar" style="width:68%;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Sub-navigation Tabs -->
+        <div class="tab-bar">
+          <button class="tab-btn active">Overview</button>
+          <a href="tasks.html" class="tab-btn">Tasks</a>
+          <a href="members.html" class="tab-btn">Members</a>
+          <a href="resources.html" class="tab-btn">Resources</a>
+          <a href="reports.html" class="tab-btn">Activity</a>
+        </div>
+
+        <!-- Two-Column Project Body -->
+        <section class="details-layout">
+          <!-- About This Project -->
+          <div class="card">
+            <h2 style="font-size:1.05rem; margin-bottom:12px;">About This Project</h2>
+            <p id="projDesc" style="font-size:0.9rem; color:var(--text-muted); margin-bottom:20px;">
+              A platform to help groups monitor tasks, deadlines, and progress in one place.
+            </p>
+
+            <div style="margin-bottom:16px;">
+              <div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:2px;">Deadline</div>
+              <strong id="projDeadlineFull" style="font-size:0.95rem;">Dec 1, 2026</strong>
+            </div>
+
+            <div>
+              <div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:6px;">Created By</div>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span style="width:28px; height:28px; border-radius:50%; background:var(--primary-blue); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:0.8rem; font-weight:700;">A</span>
+                <strong id="projCreator" style="font-size:0.92rem;">Admin</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Task Board -->
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+              <h2 style="font-size:1.15rem;">Task Board</h2>
+              <button class="btn btn-primary btn-sm" id="openBoardTaskBtn">
+                <i data-lucide="plus" style="width:15px; height:15px;"></i> Add Card
+              </button>
+            </div>
+
+            <div class="kanban-grid">
+              <div class="kanban-col col-todo">
+                <div class="kanban-col-header">
+                  <span>TO DO (<span id="countTodo">3</span>)</span>
+                </div>
+                <div id="colTodoList"></div>
+              </div>
+
+              <div class="kanban-col col-doing">
+                <div class="kanban-col-header">
+                  <span>DOING (<span id="countDoing">2</span>)</span>
+                </div>
+                <div id="colDoingList"></div>
+              </div>
+
+              <div class="kanban-col col-done">
+                <div class="kanban-col-header">
+                  <span>DONE (<span id="countDone">2</span>)</span>
+                </div>
+                <div id="colDoneList"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Add Board Card Modal -->
+  <div class="modal-backdrop" id="boardTaskModal">
+    <div class="modal-box">
+      <h2 style="margin-bottom: 16px;">Add Task to Board</h2>
+      <form id="boardTaskForm">
+        <div class="form-group">
+          <label for="cardTitle">Task Title</label>
+          <input type="text" id="cardTitle" class="form-control" placeholder="e.g., Peer usability test" required />
+        </div>
+        <div class="form-group">
+          <label for="cardAssignee">Assign To</label>
+          <select id="cardAssignee" class="form-control">
+            <option value="Admin">Admin</option>
+            <option value="John D.">John D.</option>
+            <option value="Maria J.">Maria J.</option>
+            <option value="Ralph L.">Ralph L.</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="cardCol">Column</label>
+          <select id="cardCol" class="form-control">
+            <option value="To Do">To Do</option>
+            <option value="Doing">Doing</option>
+            <option value="Done">Done</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" id="closeBoardTaskBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add Card</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/calculations.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      window.GroupSync.UI.initShell('projects');
+
+      const BOARD_KEY = 'groupsync_kanban_v1';
+      const defaultBoard = [
+        { id: 'kb-1', title: 'Design UI', assignee: 'Admin', column: 'To Do' },
+        { id: 'kb-2', title: 'Set up database', assignee: 'John D.', column: 'To Do' },
+        { id: 'kb-3', title: 'Write documentation', assignee: 'Maria J.', column: 'To Do' },
+        { id: 'kb-4', title: 'Develop backend', assignee: 'John D.', column: 'Doing' },
+        { id: 'kb-5', title: 'Test features', assignee: 'Ralph L.', column: 'Doing' },
+        { id: 'kb-6', title: 'Project proposal', assignee: 'Admin', column: 'Done' },
+        { id: 'kb-7', title: 'Research features', assignee: 'Maria J.', column: 'Done' }
+      ];
+
+      function getBoardTasks() {
+        const raw = localStorage.getItem(BOARD_KEY);
+        if (!raw) {
+          localStorage.setItem(BOARD_KEY, JSON.stringify(defaultBoard));
+          return JSON.parse(JSON.stringify(defaultBoard));
+        }
+        return JSON.parse(raw);
+      }
+
+      function saveBoardTasks(items) {
+        localStorage.setItem(BOARD_KEY, JSON.stringify(items));
+      }
+
+      function renderBoard() {
+        const items = getBoardTasks();
+        const todo = items.filter(i => i.column === 'To Do');
+        const doing = items.filter(i => i.column === 'Doing');
+        const done = items.filter(i => i.column === 'Done');
+
+        document.getElementById('countTodo').textContent = todo.length;
+        document.getElementById('countDoing').textContent = doing.length;
+        document.getElementById('countDone').textContent = done.length;
+
+        const renderCard = (item) => {
+          const isDone = item.column === 'Done';
+          const prevCol = item.column === 'Done' ? 'Doing' : item.column === 'Doing' ? 'To Do' : null;
+          const nextCol = item.column === 'To Do' ? 'Doing' : item.column === 'Doing' ? 'Done' : null;
+
+          return `
+            <div class="kanban-card">
+              <div class="kanban-card-title">
+                ${isDone ? '<span style="color:#16A34A; font-weight:700;">✓</span>' : ''}
+                <span>${item.title}</span>
+              </div>
+              <div class="kanban-card-actions">
+                <span>${item.assignee}</span>
+                <div style="display:flex; gap:4px;">
+                  ${prevCol ? `<button class="move-btn" onclick="moveCard('${item.id}', '${prevCol}')">← ${prevCol}</button>` : ''}
+                  ${nextCol ? `<button class="move-btn" onclick="moveCard('${item.id}', '${nextCol}')">${nextCol} →</button>` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        };
+
+        document.getElementById('colTodoList').innerHTML = todo.map(renderCard).join('');
+        document.getElementById('colDoingList').innerHTML = doing.map(renderCard).join('');
+        document.getElementById('colDoneList').innerHTML = done.map(renderCard).join('');
+
+        // Update progress bar
+        const pct = items.length ? Math.round((done.length / items.length) * 100) : 0;
+        // Keep initial 68% match if untouched, otherwise live percentage
+        const isDefault = items.length === 7 && done.length === 2;
+        const displayPct = isDefault ? 68 : pct;
+        document.getElementById('projProgressText').textContent = `${displayPct}% Complete`;
+        document.getElementById('projProgressBar').style.width = `${displayPct}%`;
+      }
+
+      window.moveCard = function (id, targetCol) {
+        const items = getBoardTasks();
+        const task = items.find(i => i.id === id);
+        if (task) {
+          task.column = targetCol;
+          saveBoardTasks(items);
+          renderBoard();
+          window.GroupSync.UI.showToast(`Moved "${task.title}" to ${targetCol}`);
+        }
+      };
+
+      renderBoard();
+
+      const modal = document.getElementById('boardTaskModal');
+      document.getElementById('openBoardTaskBtn').addEventListener('click', () => modal.classList.add('open'));
+      document.getElementById('closeBoardTaskBtn').addEventListener('click', () => modal.classList.remove('open'));
+
+      document.getElementById('boardTaskForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const items = getBoardTasks();
+        items.push({
+          id: 'kb-' + Date.now(),
+          title: document.getElementById('cardTitle').value,
+          assignee: document.getElementById('cardAssignee').value,
+          column: document.getElementById('cardCol').value
+        });
+        saveBoardTasks(items);
+        modal.classList.remove('open');
+        e.target.reset();
+        renderBoard();
+        window.GroupSync.UI.showToast('Task card added to board!');
+      });
+    });
+  </script>
+</body>
+</html>

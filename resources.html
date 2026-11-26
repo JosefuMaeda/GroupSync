@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GroupSync — Resources</title>
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    .resources-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+    @media (max-width: 900px) {
+      .resources-grid { grid-template-columns: 1fr; }
+    }
+    .resource-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .res-badge-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .file-icon-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      font-weight: 800;
+      color: #FFFFFF;
+    }
+    .type-pdf { background-color: #2563EB; }
+    .type-png { background-color: #7C3AED; }
+    .type-xlsx { background-color: #16A34A; }
+    .type-link { background-color: #0F172A; }
+
+    .type-pill {
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .pill-xlsx { background: #DCFCE7; color: #16A34A; }
+    .pill-link { background: #EDE9FE; color: #7C3AED; }
+
+    .res-footer {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-logo">
+        <div class="brand-icon"><i data-lucide="users"></i></div>
+        <span>GroupSync</span>
+      </div>
+      <nav class="nav-menu">
+        <a href="dashboard.html" class="nav-item" data-page="dashboard">
+          <i data-lucide="layout-dashboard"></i><span>Dashboard</span>
+        </a>
+        <a href="projects.html" class="nav-item" data-page="projects">
+          <i data-lucide="folder"></i><span>My Projects</span>
+        </a>
+        <a href="tasks.html" class="nav-item" data-page="tasks">
+          <i data-lucide="check-square"></i><span>Tasks</span>
+        </a>
+        <a href="resources.html" class="nav-item" data-page="resources">
+          <i data-lucide="file-text"></i><span>Resources</span>
+        </a>
+        <a href="members.html" class="nav-item" data-page="members">
+          <i data-lucide="users"></i><span>Members</span>
+        </a>
+        <a href="reports.html" class="nav-item" data-page="reports">
+          <i data-lucide="bar-chart-2"></i><span>Reports</span>
+        </a>
+        <a href="settings.html" class="nav-item" data-page="settings">
+          <i data-lucide="settings"></i><span>Settings</span>
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="#" class="nav-item" id="logoutBtn">
+          <i data-lucide="log-out"></i><span>Log Out</span>
+        </a>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="search-box">
+          <i data-lucide="search"></i>
+          <input type="text" id="resourceSearch" placeholder="Search projects, tasks, or members..." />
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-btn" id="notifBellBtn" aria-label="Notifications">
+            <i data-lucide="bell"></i>
+            <span class="notif-dot"></span>
+          </button>
+          <div class="notif-dropdown" id="notifDropdown"></div>
+          <div class="user-avatar" id="topbarAvatar">A</div>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <div class="page-header">
+          <div class="page-title">
+            <h1>Resources</h1>
+            <p>Access and share important files and links.</p>
+          </div>
+          <button class="btn btn-primary" id="openUploadBtn">
+            <i data-lucide="plus"></i> Upload File
+          </button>
+        </div>
+
+        <div class="tab-bar" id="resourceTabs">
+          <button class="tab-btn active" data-cat="All">All</button>
+          <button class="tab-btn" data-cat="Files">Files</button>
+          <button class="tab-btn" data-cat="Links">Links</button>
+          <button class="tab-btn" data-cat="Documents">Documents</button>
+        </div>
+
+        <section class="resources-grid" id="resourcesGrid"></section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Upload File / Link Modal -->
+  <div class="modal-backdrop" id="uploadModal">
+    <div class="modal-box">
+      <h2 style="margin-bottom: 16px;">Upload Resource or Link</h2>
+      <form id="uploadForm">
+        <div class="form-group">
+          <label for="resTitle">Resource Name</label>
+          <input type="text" id="resTitle" class="form-control" placeholder="e.g., Usability Test Script" required />
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="form-group">
+            <label for="resType">File Type</label>
+            <select id="resType" class="form-control">
+              <option value="PDF">PDF Document</option>
+              <option value="PNG">PNG Image</option>
+              <option value="XLSX">XLSX Spreadsheet</option>
+              <option value="LINK">External Link</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="resCategory">Category</label>
+            <select id="resCategory" class="form-control">
+              <option value="Documents">Documents</option>
+              <option value="Files">Files</option>
+              <option value="Links">Links</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="resUrl">URL or File Note</label>
+          <input type="text" id="resUrl" class="form-control" placeholder="e.g., https://docs.google.com/... or 340 KB" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" id="closeUploadBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Upload</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/calculations.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      window.GroupSync.UI.initShell('resources');
+      let activeCat = 'All';
+
+      function getIconDetails(type) {
+        if (type === 'PDF') return { cls: 'type-pdf', icon: 'file-text', pill: '' };
+        if (type === 'PNG') return { cls: 'type-png', icon: 'image', pill: '' };
+        if (type === 'XLSX') return { cls: 'type-xlsx', icon: 'sheet', pill: '<span class="type-pill pill-xlsx">XLSX</span>' };
+        return { cls: 'type-link', icon: 'figma', pill: '<span class="type-pill pill-link">LINK</span>' };
+      }
+
+      function renderResources() {
+        const data = window.GroupSync.Storage.getData();
+        const search = document.getElementById('resourceSearch').value.toLowerCase();
+
+        const filtered = data.resources.filter(r => {
+          const matchesCat = activeCat === 'All' || r.category === activeCat;
+          const matchesSearch = r.title.toLowerCase().includes(search) || r.type.toLowerCase().includes(search);
+          return matchesCat && matchesSearch;
+        });
+
+        document.getElementById('resourcesGrid').innerHTML = filtered.map(res => {
+          const info = getIconDetails(res.type);
+          const isLink = res.type === 'LINK';
+          return `
+            <article class="resource-card">
+              <div class="res-badge-row">
+                <div class="file-icon-box ${info.cls}">
+                  <i data-lucide="${info.icon}" style="width:18px; height:18px; margin-bottom:2px;"></i>
+                  <span>${res.type}</span>
+                </div>
+                ${info.pill}
+              </div>
+
+              <div class="res-footer">
+                <div>
+                  <h2 style="font-size:1.1rem; font-weight:700;">${res.title}</h2>
+                  <div style="font-size:0.84rem; color:var(--text-muted); margin-top:3px;">${res.meta}</div>
+                  <div style="font-size:0.84rem; color:var(--text-muted); margin-top:2px;">Uploaded by ${res.uploadedBy}</div>
+                </div>
+                <button class="btn btn-outline btn-sm" onclick="handleResourceAction('${res.title.replace(/'/g, "\\'")}', ${isLink}, '${res.url}')">
+                  ${isLink ? 'Open Link' : '<i data-lucide="download" style="width:14px; height:14px;"></i> Download'}
+                </button>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      window.handleResourceAction = function (title, isLink, url) {
+        if (isLink && url && url.startsWith('http')) {
+          window.open(url, '_blank');
+        }
+        window.GroupSync.UI.showToast(isLink ? `Opening ${title}...` : `Downloading ${title}...`);
+      };
+
+      renderResources();
+
+      document.querySelectorAll('#resourceTabs .tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#resourceTabs .tab-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          activeCat = btn.dataset.cat;
+          renderResources();
+        });
+      });
+
+      document.getElementById('resourceSearch').addEventListener('input', renderResources);
+
+      const modal = document.getElementById('uploadModal');
+      document.getElementById('openUploadBtn').addEventListener('click', () => modal.classList.add('open'));
+      document.getElementById('closeUploadBtn').addEventListener('click', () => modal.classList.remove('open'));
+
+      document.getElementById('uploadForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const data = window.GroupSync.Storage.getData();
+        const type = document.getElementById('resType').value;
+        const note = document.getElementById('resUrl').value;
+
+        data.resources.push({
+          id: 'res-' + Date.now(),
+          title: document.getElementById('resTitle').value,
+          type: type,
+          meta: `${type} • ${type === 'LINK' ? note.replace(/^https?:\/\//, '') : note}`,
+          category: document.getElementById('resCategory').value,
+          uploadedBy: data.currentUser.name,
+          url: note
+        });
+        window.GroupSync.Storage.saveData(data);
+        modal.classList.remove('open');
+        e.target.reset();
+        renderResources();
+        window.GroupSync.UI.showToast('Resource uploaded successfully!');
+      });
+    });
+  </script>
+</body>
+</html>

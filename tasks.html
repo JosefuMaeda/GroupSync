@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GroupSync — Tasks</title>
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    .filter-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 18px;
+      padding-bottom: 4px;
+    }
+    .filter-toolbar .tab-bar {
+      border-bottom: none;
+      margin-bottom: 0;
+    }
+    .dropdown-filters {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .filter-select {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--card-bg);
+      color: var(--text-main);
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+    .table-responsive {
+      overflow-x: auto;
+    }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9rem;
+    }
+    .data-table th {
+      padding: 12px 16px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-color);
+    }
+    .data-table td {
+      padding: 15px 16px;
+      border-bottom: 1px solid var(--border-color);
+      vertical-align: middle;
+    }
+    .data-table tr:last-child td {
+      border-bottom: none;
+    }
+    .action-icon-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+    .action-icon-btn:hover {
+      background: var(--input-bg);
+      color: #DC2626;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-logo">
+        <div class="brand-icon"><i data-lucide="users"></i></div>
+        <span>GroupSync</span>
+      </div>
+      <nav class="nav-menu">
+        <a href="dashboard.html" class="nav-item" data-page="dashboard">
+          <i data-lucide="layout-dashboard"></i><span>Dashboard</span>
+        </a>
+        <a href="projects.html" class="nav-item" data-page="projects">
+          <i data-lucide="folder"></i><span>My Projects</span>
+        </a>
+        <a href="tasks.html" class="nav-item" data-page="tasks">
+          <i data-lucide="check-square"></i><span>Tasks</span>
+        </a>
+        <a href="resources.html" class="nav-item" data-page="resources">
+          <i data-lucide="file-text"></i><span>Resources</span>
+        </a>
+        <a href="members.html" class="nav-item" data-page="members">
+          <i data-lucide="users"></i><span>Members</span>
+        </a>
+        <a href="reports.html" class="nav-item" data-page="reports">
+          <i data-lucide="bar-chart-2"></i><span>Reports</span>
+        </a>
+        <a href="settings.html" class="nav-item" data-page="settings">
+          <i data-lucide="settings"></i><span>Settings</span>
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="#" class="nav-item" id="logoutBtn">
+          <i data-lucide="log-out"></i><span>Log Out</span>
+        </a>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="search-box">
+          <i data-lucide="search"></i>
+          <input type="text" id="taskSearch" placeholder="Search projects, tasks, or members..." />
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-btn" id="notifBellBtn" aria-label="Notifications">
+            <i data-lucide="bell"></i>
+            <span class="notif-dot"></span>
+          </button>
+          <div class="notif-dropdown" id="notifDropdown"></div>
+          <div class="user-avatar" id="topbarAvatar">A</div>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <div class="page-header">
+          <div class="page-title">
+            <h1>Tasks</h1>
+            <p>Manage all tasks across your projects.</p>
+          </div>
+          <button class="btn btn-primary" id="openAddTaskBtn">
+            <i data-lucide="plus"></i> Add Task
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="filter-toolbar">
+            <div class="tab-bar" id="taskStatusTabs">
+              <button class="tab-btn active" data-tab="All">All (5)</button>
+              <button class="tab-btn" data-tab="Pending">Pending (3)</button>
+              <button class="tab-btn" data-tab="In Progress">In Progress (1)</button>
+              <button class="tab-btn" data-tab="Completed">Completed (1)</button>
+            </div>
+
+            <div class="dropdown-filters">
+              <select id="filterProject" class="filter-select">
+                <option value="All">Project: All</option>
+                <option value="GroupSync">GroupSync</option>
+                <option value="StudySync">StudySync</option>
+              </select>
+              <select id="filterPriority" class="filter-select">
+                <option value="All">Priority: All</option>
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+              </select>
+              <select id="filterStatus" class="filter-select">
+                <option value="All">Status: All</option>
+                <option value="Pending">Pending</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+                <option value="Done">Done</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Task</th>
+                  <th>Project</th>
+                  <th>Assigned To</th>
+                  <th>Priority</th>
+                  <th>Due Date</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="tasksTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Add Task Modal -->
+  <div class="modal-backdrop" id="addTaskModal">
+    <div class="modal-box">
+      <h2 style="margin-bottom: 16px;">Add New Task</h2>
+      <form id="addTaskForm">
+        <div class="form-group">
+          <label for="newTaskTitle">Task Title</label>
+          <input type="text" id="newTaskTitle" class="form-control" placeholder="e.g., Implement login validation" required />
+        </div>
+        <div class="form-group">
+          <label for="newTaskProject">Project</label>
+          <select id="newTaskProject" class="form-control">
+            <option value="GroupSync">GroupSync</option>
+            <option value="StudySync">StudySync</option>
+            <option value="Food Roulette">Food Roulette</option>
+            <option value="TeamConnect">TeamConnect</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="newTaskAssignee">Assigned To</label>
+          <select id="newTaskAssignee" class="form-control">
+            <option value="Admin">Admin</option>
+            <option value="John D.">John D.</option>
+            <option value="Maria J.">Maria J.</option>
+            <option value="Ralph L.">Ralph L.</option>
+          </select>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="form-group">
+            <label for="newTaskPriority">Priority</label>
+            <select id="newTaskPriority" class="form-control">
+              <option value="High">High</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="newTaskDue">Due Date</label>
+            <input type="text" id="newTaskDue" class="form-control" placeholder="e.g., Nov 28" required />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" id="closeAddTaskBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/calculations.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      window.GroupSync.UI.initShell('tasks');
+
+      let activeTab = 'All';
+
+      function getStatusBadgeClass(status) {
+        if (status === 'In Progress') return 'badge-in-progress';
+        if (status === 'Completed' || status === 'Done') return 'badge-completed';
+        return 'badge-pending';
+      }
+
+      function renderTasks() {
+        const data = window.GroupSync.Storage.getData();
+        const search = document.getElementById('taskSearch').value.toLowerCase();
+        const projVal = document.getElementById('filterProject').value;
+        const prioVal = document.getElementById('filterPriority').value;
+        const statVal = document.getElementById('filterStatus').value;
+
+        // Primary 5 tasks shown by default plus any newly created tasks
+        const visiblePool = data.tasks.filter(t => t.id !== 'task-6' && t.id !== 'task-7');
+
+        const filtered = visiblePool.filter(t => {
+          const matchesSearch = t.title.toLowerCase().includes(search) || t.assignee.toLowerCase().includes(search);
+          const matchesProj = projVal === 'All' || t.project === projVal;
+          const matchesPrio = prioVal === 'All' || t.priority === prioVal;
+          const matchesStat = statVal === 'All' || t.status === statVal;
+          const matchesTab = activeTab === 'All' ||
+            t.status === activeTab ||
+            (activeTab === 'Completed' && t.status === 'Done');
+          return matchesSearch && matchesProj && matchesPrio && matchesStat && matchesTab;
+        });
+
+        document.getElementById('tasksTableBody').innerHTML = filtered.map(task => `
+          <tr>
+            <td><strong>${task.title}</strong></td>
+            <td>${task.project}</td>
+            <td>${task.assignee}</td>
+            <td><span class="badge badge-${task.priority.toLowerCase()}">${task.priority}</span></td>
+            <td>${task.dueDate}</td>
+            <td>
+              <button class="badge ${getStatusBadgeClass(task.status)}" style="border:none; cursor:pointer;" title="Click to update status" onclick="cycleTaskStatus('${task.id}')">
+                ${task.status}
+              </button>
+            </td>
+            <td>
+              <button class="action-icon-btn" title="Delete Task" onclick="deleteTask('${task.id}', '${task.title.replace(/'/g, "\\'")}')">
+                <i data-lucide="trash-2" style="width:16px; height:16px;"></i>
+              </button>
+            </td>
+          </tr>
+        `).join('');
+
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      window.cycleTaskStatus = function (id) {
+        const order = ['Pending', 'In Progress', 'Completed'];
+        const data = window.GroupSync.Storage.getData();
+        const task = data.tasks.find(t => t.id === id);
+        if (task) {
+          const idx = order.indexOf(task.status === 'Done' ? 'Completed' : task.status);
+          task.status = order[(idx + 1) % order.length];
+          window.GroupSync.Storage.saveData(data);
+          renderTasks();
+          window.GroupSync.UI.showToast(`Updated "${task.title}" to ${task.status}`);
+        }
+      };
+
+      window.deleteTask = function (id, title) {
+        if (confirm(`Are you sure you want to delete "${title}"?`)) {
+          const data = window.GroupSync.Storage.getData();
+          data.tasks = data.tasks.filter(t => t.id !== id);
+          window.GroupSync.Storage.saveData(data);
+          renderTasks();
+          window.GroupSync.UI.showToast(`Deleted "${title}"`);
+        }
+      };
+
+      renderTasks();
+
+      document.querySelectorAll('#taskStatusTabs .tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#taskStatusTabs .tab-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          activeTab = btn.dataset.tab;
+          renderTasks();
+        });
+      });
+
+      ['taskSearch', 'filterProject', 'filterPriority', 'filterStatus'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderTasks);
+        document.getElementById(id).addEventListener('change', renderTasks);
+      });
+
+      const modal = document.getElementById('addTaskModal');
+      document.getElementById('openAddTaskBtn').addEventListener('click', () => modal.classList.add('open'));
+      document.getElementById('closeAddTaskBtn').addEventListener('click', () => modal.classList.remove('open'));
+
+      document.getElementById('addTaskForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const data = window.GroupSync.Storage.getData();
+        data.tasks.unshift({
+          id: 'task-' + Date.now(),
+          title: document.getElementById('newTaskTitle').value,
+          project: document.getElementById('newTaskProject').value,
+          assignee: document.getElementById('newTaskAssignee').value,
+          priority: document.getElementById('newTaskPriority').value,
+          dueDate: document.getElementById('newTaskDue').value,
+          status: 'Pending',
+          boardColumn: 'To Do'
+        });
+        window.GroupSync.Storage.saveData(data);
+        modal.classList.remove('open');
+        e.target.reset();
+        renderTasks();
+        window.GroupSync.UI.showToast('Task created and assigned!');
+      });
+    });
+  </script>
+</body>
+</html>
