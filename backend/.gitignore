@@ -1,4 +1,0 @@
-.env
-*.log
-.vs/
-backend/db.php
