@@ -1,0 +1,17 @@
+<?php
+// Copy this file to backend/db.php (db.php is not uploaded to GitHub).
+// Default XAMPP values: user "root", empty password.
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
+try {
+    $conn = new mysqli("127.0.0.1", "root", "", "groupsync_db", 3307);
+    $conn->set_charset("utf8mb4");
+} catch (Throwable $e) {
+    http_response_code(500);
+    header("Content-Type: application/json");
+    echo json_encode([
+        "success" => false,
+        "message" => "Cannot connect to MySQL. Start MySQL in XAMPP and check backend/db.php."
+    ]);
+    exit;
+}

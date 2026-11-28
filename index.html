@@ -1,0 +1,863 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>GroupSync</title>
+
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/components.css" />
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
+      padding: 20px;
+    }
+
+    .auth-card {
+      background: #FFFFFF;
+      color: #0F172A;
+      width: 100%;
+      max-width: 430px;
+      border-radius: 20px;
+      padding: 34px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    .auth-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .auth-brand-icon {
+      width: 42px;
+      height: 42px;
+      background: #2563EB;
+      color: #FFFFFF;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .auth-subtitle {
+      color: #64748B;
+      font-size: 0.92rem;
+      margin-bottom: 22px;
+    }
+
+    /* Tabs */
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: #F1F5F9;
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      gap: 3px;
+    }
+
+    .auth-tab {
+      border: none;
+      background: transparent;
+      padding: 8px 5px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.78rem;
+      color: #64748B;
+      cursor: pointer;
+    }
+
+    .auth-tab.active {
+      background: #FFFFFF;
+      color: #0F172A;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Error */
+
+    .error-msg {
+      color: #DC2626;
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      padding: 9px 10px;
+      margin-bottom: 10px;
+      display: none;
+    }
+
+    /* Success */
+
+    .success-msg {
+      color: #166534;
+      background: #F0FDF4;
+      border: 1px solid #BBF7D0;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      padding: 9px 10px;
+      margin-bottom: 10px;
+      display: none;
+    }
+
+    /* Loading button */
+
+    button:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="auth-card">
+
+    <!-- ========================= -->
+    <!-- GROUPSYNC BRAND            -->
+    <!-- ========================= -->
+
+    <div class="auth-brand">
+
+      <div class="auth-brand-icon">
+        <i data-lucide="users"></i>
+      </div>
+
+      <h1 style="font-size: 1.5rem; font-weight: 700;">
+        GroupSync
+      </h1>
+
+    </div>
+
+    <p class="auth-subtitle">
+      Everyone on the same page. A group project tracker for students.
+    </p>
+
+
+    <!-- ========================= -->
+    <!-- TABS                       -->
+    <!-- ========================= -->
+
+    <div class="auth-tabs">
+
+      <button
+        class="auth-tab active"
+        id="tabRegister"
+        type="button">
+        Create Account
+      </button>
+
+      <button
+        class="auth-tab"
+        id="tabLogin"
+        type="button">
+        Sign In
+      </button>
+
+      <button
+        class="auth-tab"
+        id="tabJoin"
+        type="button">
+        Join Code
+      </button>
+
+    </div>
+
+
+    <!-- ================================================= -->
+    <!-- CREATE ACCOUNT FORM                               -->
+    <!-- ================================================= -->
+
+    <form id="registerForm">
+
+      <!-- Name -->
+
+      <div class="form-group">
+
+        <label for="registerName">
+          Display Name
+        </label>
+
+        <input
+          type="text"
+          id="registerName"
+          class="form-control"
+          placeholder="Enter your name"
+          required
+        />
+
+      </div>
+
+
+      <!-- Email -->
+
+      <div class="form-group">
+
+        <label for="registerEmail">
+          Email Address
+        </label>
+
+        <input
+          type="email"
+          id="registerEmail"
+          class="form-control"
+          placeholder="Enter your email"
+          required
+        />
+
+      </div>
+
+
+      <!-- Password -->
+
+      <div class="form-group">
+
+        <label for="registerPassword">
+          Password
+        </label>
+
+        <input
+          type="password"
+          id="registerPassword"
+          class="form-control"
+          placeholder="Create a password"
+          required
+          minlength="6"
+        />
+
+      </div>
+
+
+      <!-- Confirm Password -->
+
+      <div class="form-group">
+
+        <label for="registerConfirmPassword">
+          Confirm Password
+        </label>
+
+        <input
+          type="password"
+          id="registerConfirmPassword"
+          class="form-control"
+          placeholder="Confirm your password"
+          required
+          minlength="6"
+        />
+
+      </div>
+
+
+      <!-- Register Error -->
+
+      <div
+        class="error-msg"
+        id="registerError">
+      </div>
+
+
+      <!-- Register Success -->
+
+      <div
+        class="success-msg"
+        id="registerSuccess">
+      </div>
+
+
+      <!-- Register Button -->
+
+      <button
+        type="submit"
+        class="btn btn-primary"
+        id="registerButton"
+        style="width: 100%; margin-top: 6px;">
+
+        Create Account
+
+      </button>
+
+    </form>
+
+
+    <!-- ================================================= -->
+    <!-- SIGN IN FORM                                      -->
+    <!-- ================================================= -->
+
+    <form
+      id="loginForm"
+      style="display: none;">
+
+      <!-- Email -->
+
+      <div class="form-group">
+
+        <label for="loginEmail">
+          Email Address
+        </label>
+
+        <input
+          type="email"
+          id="loginEmail"
+          class="form-control"
+          placeholder="Enter your email"
+          required
+        />
+
+      </div>
+
+
+      <!-- Password -->
+
+      <div class="form-group">
+
+        <label for="loginPassword">
+          Password
+        </label>
+
+        <input
+          type="password"
+          id="loginPassword"
+          class="form-control"
+          placeholder="Enter your password"
+          required
+        />
+
+      </div>
+
+
+      <!-- Sample account hint -->
+
+      <p style="font-size:0.82rem; color:#64748b; margin:0 0 12px;">
+        New here? Open <strong>Create Account</strong> first.<br />
+        Teammates can use <strong>Join with Code</strong> after signing in.
+      </p>
+
+
+      <!-- Login Error -->
+
+      <div
+        class="error-msg"
+        id="loginError">
+      </div>
+
+
+      <!-- Login Button -->
+
+      <button
+        type="submit"
+        class="btn btn-primary"
+        id="loginButton"
+        style="width: 100%; margin-top: 6px;">
+
+        Enter Workspace
+
+      </button>
+
+    </form>
+
+
+    <!-- ================================================= -->
+    <!-- JOIN WITH CODE FORM                               -->
+    <!-- ================================================= -->
+
+    <form
+      id="joinForm"
+      style="display: none;">
+
+      <!-- Name -->
+
+      <div class="form-group">
+
+        <label for="joinName">
+          Your Name
+        </label>
+
+        <input
+          type="text"
+          id="joinName"
+          class="form-control"
+          placeholder="e.g., John D."
+          required
+        />
+
+      </div>
+
+
+      <!-- Group Code -->
+
+      <div class="form-group">
+
+        <label for="groupCodeInput">
+          Group Invite Code
+        </label>
+
+        <input
+          type="text"
+          id="groupCodeInput"
+          class="form-control"
+          placeholder="Try: GS-3103"
+          required
+        />
+
+      </div>
+
+
+      <!-- Code Error -->
+
+      <div
+        class="error-msg"
+        id="codeError">
+
+        Invalid group code. Try <strong>GS-3103</strong>.
+
+      </div>
+
+
+      <!-- Join Button -->
+
+      <button
+        type="submit"
+        class="btn btn-primary"
+        style="width: 100%; margin-top: 6px;">
+
+        Join Project Group
+
+      </button>
+
+    </form>
+
+  </div>
+
+
+  <!-- ================================================= -->
+  <!-- JAVASCRIPT                                        -->
+  <!-- ================================================= -->
+
+  <script>
+
+    // Initialize Lucide icons
+    lucide.createIcons();
+
+
+    // =================================================
+    // GET ELEMENTS
+    // =================================================
+
+    const tabRegister =
+      document.getElementById("tabRegister");
+
+    const tabLogin =
+      document.getElementById("tabLogin");
+
+    const tabJoin =
+      document.getElementById("tabJoin");
+
+
+    const registerForm =
+      document.getElementById("registerForm");
+
+    const loginForm =
+      document.getElementById("loginForm");
+
+    const joinForm =
+      document.getElementById("joinForm");
+
+
+    const registerError =
+      document.getElementById("registerError");
+
+    const registerSuccess =
+      document.getElementById("registerSuccess");
+
+    const loginError =
+      document.getElementById("loginError");
+
+    const codeError =
+      document.getElementById("codeError");
+
+
+    const registerButton =
+      document.getElementById("registerButton");
+
+    const loginButton =
+      document.getElementById("loginButton");
+
+
+    // =================================================
+    // HELPER FUNCTION
+    // =================================================
+
+    function hideMessages() {
+
+      registerError.style.display = "none";
+      registerSuccess.style.display = "none";
+      loginError.style.display = "none";
+      codeError.style.display = "none";
+
+    }
+
+
+    // =================================================
+    // SHOW REGISTER
+    // =================================================
+
+    tabRegister.addEventListener("click", () => {
+
+      tabRegister.classList.add("active");
+      tabLogin.classList.remove("active");
+      tabJoin.classList.remove("active");
+
+      registerForm.style.display = "block";
+      loginForm.style.display = "none";
+      joinForm.style.display = "none";
+
+      hideMessages();
+
+    });
+
+
+    // =================================================
+    // SHOW LOGIN
+    // =================================================
+
+    tabLogin.addEventListener("click", () => {
+
+      tabLogin.classList.add("active");
+      tabRegister.classList.remove("active");
+      tabJoin.classList.remove("active");
+
+      registerForm.style.display = "none";
+      loginForm.style.display = "block";
+      joinForm.style.display = "none";
+
+      hideMessages();
+
+    });
+
+
+    // =================================================
+    // SHOW JOIN
+    // =================================================
+
+    tabJoin.addEventListener("click", () => {
+
+      tabJoin.classList.add("active");
+      tabRegister.classList.remove("active");
+      tabLogin.classList.remove("active");
+
+      registerForm.style.display = "none";
+      loginForm.style.display = "none";
+      joinForm.style.display = "block";
+
+      hideMessages();
+
+    });
+
+
+    // =================================================
+    // CREATE ACCOUNT
+    // =================================================
+
+    registerForm.addEventListener("submit", async (e) => {
+
+      e.preventDefault();
+
+
+      const name =
+        document.getElementById("registerName")
+          .value
+          .trim();
+
+      const email =
+        document.getElementById("registerEmail")
+          .value
+          .trim();
+
+      const password =
+        document.getElementById("registerPassword")
+          .value;
+
+      const confirmPassword =
+        document.getElementById("registerConfirmPassword")
+          .value;
+
+
+      // Clear messages
+
+      registerError.style.display = "none";
+      registerSuccess.style.display = "none";
+
+
+      // Check passwords
+
+      if (password !== confirmPassword) {
+
+        registerError.textContent =
+          "Passwords do not match.";
+
+        registerError.style.display = "block";
+
+        return;
+
+      }
+
+
+      // Disable button
+
+      registerButton.disabled = true;
+      registerButton.textContent = "Creating Account...";
+
+
+      try {
+
+        const response = await fetch(
+          "backend/api/register.php",
+          {
+            method: "POST",
+
+            headers: {
+              "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+              name: name,
+              email: email,
+              password: password
+            })
+          }
+        );
+
+
+        const data =
+          await response.json();
+
+
+        // Account created
+
+        if (data.success) {
+
+          registerSuccess.textContent =
+            "Account created successfully! You can now sign in.";
+
+          registerSuccess.style.display = "block";
+
+
+          // Clear form
+
+          registerForm.reset();
+
+
+          // Automatically switch to Sign In
+
+          setTimeout(() => {
+
+            tabLogin.click();
+
+            document.getElementById("loginEmail").value =
+              email;
+
+          }, 1000);
+
+        }
+
+        // Registration failed
+
+        else {
+
+          registerError.textContent =
+            data.message ||
+            "Unable to create account.";
+
+          registerError.style.display = "block";
+
+        }
+
+      }
+
+      catch (error) {
+
+        console.error(
+          "Registration error:",
+          error
+        );
+
+        registerError.textContent =
+          "Unable to connect to the server. Make sure Apache and MySQL are running.";
+
+        registerError.style.display = "block";
+
+      }
+
+
+      // Enable button again
+
+      registerButton.disabled = false;
+      registerButton.textContent =
+        "Create Account";
+
+    });
+
+
+    // =================================================
+    // SIGN IN
+    // =================================================
+
+    loginForm.addEventListener("submit", async (e) => {
+
+      e.preventDefault();
+
+
+      const email =
+        document.getElementById("loginEmail")
+          .value
+          .trim();
+
+      const password =
+        document.getElementById("loginPassword")
+          .value;
+
+
+
+
+      loginError.style.display = "none";
+
+
+      loginButton.disabled = true;
+      loginButton.textContent = "Signing In...";
+
+
+      try {
+
+        const response = await fetch(
+          "backend/api/login.php",
+          {
+            method: "POST",
+
+            headers: {
+              "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+              email: email,
+              password: password
+            })
+          }
+        );
+
+
+        const data =
+          await response.json();
+
+
+        // Login successful
+
+        if (data.success) {
+
+          // Save user information
+
+          localStorage.setItem(
+            "groupsync_user",
+            JSON.stringify(data.user)
+          );
+
+
+          // Go to dashboard
+
+          window.location.href =
+            "dashboard.html";
+
+        }
+
+        // Login failed
+
+        else {
+
+          loginError.textContent =
+            data.message ||
+            "Invalid email or password.";
+
+          loginError.style.display =
+            "block";
+
+        }
+
+      }
+
+      catch (error) {
+
+        console.error(
+          "Login error:",
+          error
+        );
+
+        loginError.textContent =
+          "Unable to connect to the server. Make sure Apache and MySQL are running.";
+
+        loginError.style.display =
+          "block";
+
+      }
+
+
+      loginButton.disabled = false;
+      loginButton.textContent =
+        "Enter Workspace";
+
+    });
+
+
+    // =================================================
+    // JOIN WITH CODE
+    // =================================================
+
+    joinForm.addEventListener("submit", async (e) => {
+
+      e.preventDefault();
+
+      const code = document.getElementById("groupCodeInput").value.trim();
+
+      codeError.style.display = "none";
+
+      try {
+        const response = await fetch("backend/api/join.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: code })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          window.location.href = "dashboard.html";
+          return;
+        }
+
+        codeError.textContent = response.status === 401
+          ? "Sign in (or create an account) first, then enter the group code."
+          : (data.message || "That group code was not found.");
+        codeError.style.display = "block";
+
+      } catch (error) {
+        codeError.textContent =
+          "Unable to connect to the server. Make sure Apache and MySQL are running.";
+        codeError.style.display = "block";
+      }
+
+    });
+
+  </script>
+
+</body>
+</html>
+```

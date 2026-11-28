@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GroupSync — My Projects</title>
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    .projects-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 22px;
+    }
+    @media (max-width: 900px) {
+      .projects-grid { grid-template-columns: 1fr; }
+    }
+    .project-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .project-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary-blue);
+      box-shadow: var(--shadow-md);
+    }
+    .proj-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .proj-icon-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .proj-progress-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .proj-card-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+    .proj-card-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-color);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-logo">
+        <div class="brand-icon"><i data-lucide="users"></i></div>
+        <span>GroupSync</span>
+      </div>
+      <nav class="nav-menu">
+        <a href="dashboard.html" class="nav-item" data-page="dashboard">
+          <i data-lucide="layout-dashboard"></i><span>Dashboard</span>
+        </a>
+        <a href="projects.html" class="nav-item" data-page="projects">
+          <i data-lucide="folder"></i><span>My Projects</span>
+        </a>
+        <a href="tasks.html" class="nav-item" data-page="tasks">
+          <i data-lucide="check-square"></i><span>Tasks</span>
+        </a>
+        <a href="resources.html" class="nav-item" data-page="resources">
+          <i data-lucide="file-text"></i><span>Resources</span>
+        </a>
+        <a href="members.html" class="nav-item" data-page="members">
+          <i data-lucide="users"></i><span>Members</span>
+        </a>
+        <a href="reports.html" class="nav-item" data-page="reports">
+          <i data-lucide="bar-chart-2"></i><span>Reports</span>
+        </a>
+        <a href="settings.html" class="nav-item" data-page="settings">
+          <i data-lucide="settings"></i><span>Settings</span>
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="#" class="nav-item" id="logoutBtn">
+          <i data-lucide="log-out"></i><span>Log Out</span>
+        </a>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="search-box">
+          <i data-lucide="search"></i>
+          <input type="text" id="projectSearch" placeholder="Search projects..." />
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-btn" id="notifBellBtn" aria-label="Notifications">
+            <i data-lucide="bell"></i>
+            <span class="notif-dot"></span>
+          </button>
+          <div class="notif-dropdown" id="notifDropdown"></div>
+          <div class="user-avatar" id="topbarAvatar">A</div>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <div class="page-header">
+          <div class="page-title">
+            <h1>My Projects</h1>
+            <p>Manage and track all your projects in one place.</p>
+          </div>
+          <button class="btn btn-primary" id="openCreateProjBtn">
+            <i data-lucide="plus"></i> Create Project
+          </button>
+        </div>
+
+        <section class="projects-grid" id="projectsGrid"></section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Create Project Modal -->
+  <div class="modal-backdrop" id="createProjModal">
+    <div class="modal-box">
+      <h2 style="margin-bottom: 16px;">Create New Project</h2>
+      <form id="createProjForm">
+        <div class="form-group">
+          <label for="projName">Project Name</label>
+          <input type="text" id="projName" class="form-control" placeholder="e.g., HCI Final Prototype" required />
+        </div>
+        <div class="form-group">
+          <label for="projSub">Project Subtitle</label>
+          <input type="text" id="projSub" class="form-control" placeholder="e.g., Web Development System" required />
+        </div>
+        <div class="form-group">
+          <label for="projDeadline">Target Deadline</label>
+          <input type="text" id="projDeadline" class="form-control" placeholder="e.g., Dec 15, 2026" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" id="closeCreateProjBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Project</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+    <script src="js/storage.js"></script>
+  <script src="js/calculations.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      window.GroupSync.UI.initShell('projects');
+
+      function renderProjects(query = '') {
+        const data = window.GroupSync.Storage.getData();
+        const filtered = data.projects.filter(p =>
+          p.name.toLowerCase().includes(query.toLowerCase()) ||
+          p.subtitle.toLowerCase().includes(query.toLowerCase())
+        );
+
+        document.getElementById('projectsGrid').innerHTML = filtered.map(proj => {
+          const projTasks = data.tasks.filter(t => t.project === proj.name);
+          const doneCount = projTasks.filter(t => t.status === 'Completed' || t.status === 'Done').length;
+          const progress = window.GroupSync.Calculations.calculateProjectProgress(data.tasks, proj.name);
+
+          return `
+            <article class="project-card" onclick="window.location.href='project-details.html?id=${proj.id}'">
+              <div class="proj-card-top">
+                <div>
+                  <h2 style="font-size:1.2rem; font-weight:700;">${proj.name}</h2>
+                  <p style="font-size:0.88rem; color:var(--text-muted); margin-top:2px;">${proj.subtitle}</p>
+                </div>
+                <div class="proj-icon-box" style="background:${proj.color}18; color:${proj.color};">
+                  <i data-lucide="${proj.icon || 'folder'}"></i>
+                </div>
+              </div>
+
+              <div class="proj-progress-row">
+                <div class="progress-track">
+                  <div class="progress-fill" style="width:${progress}%; background:${proj.color};"></div>
+                </div>
+                <strong style="font-size:0.9rem;">${progress}%</strong>
+              </div>
+
+              <div class="proj-card-meta">
+                <span>Due ${proj.deadline}</span>
+                <span>${progress === 100 ? 'Complete' : `${doneCount} of ${projTasks.length} tasks done`}</span>
+              </div>
+
+              <div class="proj-card-bottom">
+                <span style="display:inline-flex; align-items:center; gap:6px; color:var(--text-muted);">
+                  <i data-lucide="users" style="width:16px; height:16px;"></i> ${(proj.memberIds || []).length || proj.membersCount || 1} Members
+                </span>
+                <strong style="font-size:0.85rem;">${proj.status}</strong>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      renderProjects();
+
+      document.getElementById('projectSearch').addEventListener('input', (e) => {
+        renderProjects(e.target.value);
+      });
+
+      const modal = document.getElementById('createProjModal');
+      document.getElementById('openCreateProjBtn').addEventListener('click', () => modal.classList.add('open'));
+      document.getElementById('closeCreateProjBtn').addEventListener('click', () => modal.classList.remove('open'));
+
+      document.getElementById('createProjForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const data = window.GroupSync.Storage.getData();
+        data.projects.push({
+          id: 'proj-' + Date.now(),
+          name: document.getElementById('projName').value,
+          subtitle: document.getElementById('projSub').value,
+          description: 'Collaborative student project workspace.',
+          deadline: document.getElementById('projDeadline').value,
+          memberIds: [window.GroupSync.Storage.currentMemberId(data)].filter(Boolean),
+          membersCount: 1,
+          progress: 0,
+          status: 'In Progress',
+          color: '#2563EB',
+          icon: 'folder',
+          createdBy: data.currentUser.name,
+          groupCode: 'GS-' + Math.floor(1000 + Math.random() * 9000)
+        });
+        window.GroupSync.Storage.saveData(data);
+        modal.classList.remove('open');
+        e.target.reset();
+        renderProjects();
+        window.GroupSync.UI.showToast('New project added to My Projects!');
+      });
+    });
+  </script>
+</body>
+</html>
