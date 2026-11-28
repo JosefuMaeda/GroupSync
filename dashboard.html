@@ -342,6 +342,18 @@
     document.addEventListener('DOMContentLoaded', () => {
       window.GroupSync.UI.initShell('dashboard');
 
+      // Search box: suggests projects, tasks, members and resources while you type
+      const typeLabel = { project: 'Project', task: 'Task', member: 'Member', resource: 'Resource' };
+      window.GroupSync.UI.attachSuggest(document.getElementById('globalSearch'), (text) =>
+        fetch('backend/api/search.php?q=' + encodeURIComponent(text), { cache: 'no-store' })
+          .then((r) => r.json())
+          .then((out) => (out.success ? out.suggestions : []).map((s) => ({
+            label: s.label,
+            sublabel: (typeLabel[s.type] || '') + (s.sublabel ? ' \u2022 ' + s.sublabel : ''),
+            onPick: () => { window.location.href = s.url; }
+          })))
+      );
+
       function renderDashboard(taskFilter = 'All') {
         const data = window.GroupSync.Storage.getData();
         document.getElementById('greetingTitle').textContent = `Good morning, ${data.currentUser.name}!`;
@@ -391,7 +403,8 @@
         document.getElementById('dashTaskList').innerHTML = !filtered.length
           ? '<p style="font-size:0.9rem; color:var(--text-muted); padding:8px 0;">No tasks yet.</p>'
           : filtered.map(task => {
-          const prioClass = `badge-${task.priority.toLowerCase()}`;
+          const priority = window.GroupSync.Calculations.effectivePriority(task);
+          const prioClass = `badge-${priority.toLowerCase()}`;
           return `
             <div class="task-preview-row">
               <div style="display:flex; align-items:center; gap:10px;">
@@ -399,7 +412,7 @@
                 <span>${task.title}</span>
               </div>
               <div style="display:flex; align-items:center; gap:10px;">
-                <span class="badge ${prioClass}">${task.priority}</span>
+                <span class="badge ${prioClass}">${priority}</span>
                 <span style="font-size:0.8rem; color:var(--text-muted);">Due ${task.dueDate}</span>
               </div>
             </div>

@@ -56,6 +56,17 @@
       background: var(--danger-bg);
       color: var(--danger-text);
     }
+    .role-select {
+      padding: 5px 28px 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-color);
+      background-color: var(--input-bg);
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .role-select:focus { outline: none; border-color: var(--primary-blue); }
   </style>
 </head>
 <body>
@@ -187,7 +198,12 @@
           : '<option value="">No projects yet</option>';
         const wanted = new URLSearchParams(window.location.search).get('project');
         if (wanted && data.projects.some(p => p.id === wanted)) projSelect.value = wanted;
+        // Opened from the dashboard search? Pre-fill the search text.
+        const q = new URLSearchParams(window.location.search).get('q');
+        if (q) document.getElementById('memberSearch').value = q;
       })();
+
+      const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
       function currentProject(data) {
         return data.projects.find(p => p.id === projSelect.value);
@@ -197,6 +213,9 @@
         const data = window.GroupSync.Storage.getData();
         const query = document.getElementById('memberSearch').value.toLowerCase();
         const proj = currentProject(data);
+        // Only an Owner of this project may edit roles
+        const me = data.members.find(x => x.id === data.currentUser.id);
+        const iAmOwner = !!(me && proj && me.roles && me.roles[proj.id] === 'Owner');
         const filtered = window.GroupSync.Storage.getProjectMembers(data, proj).filter(m =>
           m.name.toLowerCase().includes(query) || m.role.toLowerCase().includes(query)
         );
@@ -209,6 +228,14 @@
           const completedCount = memberTasks.filter(t => t.status === 'Completed' || t.status === 'Done').length;
           const avatarBg = isOwner ? '#2563EB' : '#DBEAFE';
           const avatarText = isOwner ? '#FFFFFF' : '#1E40AF';
+          // The creator of the project and yourself keep a fixed role
+          const canEditRole = iAmOwner && m.id !== data.currentUser.id && proj && proj.createdBy !== m.name;
+          const roleCell = canEditRole
+            ? `<select class="role-select" data-id="${esc(m.id)}" data-name="${esc(m.name)}" aria-label="Role of ${esc(m.name)}">
+                 <option value="Member" ${!isOwner ? 'selected' : ''}>Member</option>
+                 <option value="Owner" ${isOwner ? 'selected' : ''}>Owner</option>
+               </select>`
+            : `<span class="badge ${isOwner ? 'badge-owner' : 'badge-member'}">${esc(role)}</span>`;
           return `
             <tr>
               <td>
@@ -217,9 +244,7 @@
                   <strong>${m.name}</strong>
                 </div>
               </td>
-              <td>
-                <span class="badge ${isOwner ? 'badge-owner' : 'badge-member'}">${role}</span>
-              </td>
+              <td>${roleCell}</td>
               <td>${assignedCount}</td>
               <td>${completedCount}</td>
               <td>${m.joined}</td>
@@ -254,6 +279,29 @@
           window.GroupSync.UI.showToast(`${name} removed from project`);
         }
       };
+
+      // Owner picks a new role from the dropdown
+      document.getElementById('membersTableBody').addEventListener('change', (e) => {
+        const sel = e.target.closest('.role-select');
+        if (!sel) return;
+        const newRole = sel.value;
+        const name = sel.dataset.name;
+        if (newRole === 'Owner' && !confirm(`Make ${name} an Owner? Owners can invite members, remove members and change roles.`)) {
+          renderMembers();   // put the dropdown back
+          return;
+        }
+        const data = window.GroupSync.Storage.getData();
+        const proj = currentProject(data);
+        const person = data.members.find(m => m.id === sel.dataset.id);
+        if (!proj || !person) return;
+        person.roles = person.roles || {};
+        person.roles[proj.id] = newRole;
+        window.GroupSync.Storage.saveData(data);
+        renderMembers();
+        if (!window.GroupSync.Storage.lastError) {
+          window.GroupSync.UI.showToast(`${name} is now ${newRole === 'Owner' ? 'an Owner' : 'a Member'}`);
+        }
+      });
 
       renderMembers();
       projSelect.addEventListener('change', renderMembers);

@@ -46,7 +46,8 @@ try {
             'iss', [$uid, $any, $starts]);
         foreach ($rows as $r) {
             $out[] = ['type' => 'task', 'id' => (string) $r['task_id'], 'label' => $r['task_name'],
-                      'sublabel' => $r['project_name'], 'url' => 'tasks.html?project=' . $r['project_id']];
+                      'sublabel' => $r['project_name'],
+                      'url' => 'tasks.html?project=' . $r['project_id'] . '&q=' . rawurlencode($r['task_name'])];
         }
     }
     if ($scope === 'all' || $scope === 'members') {
@@ -61,7 +62,8 @@ try {
             'isss', [$uid, $any, $any, $starts]);
         foreach ($rows as $r) {
             $out[] = ['type' => 'member', 'id' => (string) $r['user_id'], 'label' => $r['name'],
-                      'sublabel' => $r['email'], 'url' => 'members.html?project=' . $r['project_id']];
+                      'sublabel' => $r['email'],
+                      'url' => 'members.html?project=' . $r['project_id'] . '&q=' . rawurlencode($r['name'])];
         }
     }
     if ($scope === 'all' || $scope === 'resources') {
@@ -74,7 +76,8 @@ try {
             'iss', [$uid, $any, $starts]);
         foreach ($rows as $r) {
             $out[] = ['type' => 'resource', 'id' => (string) $r['resource_id'], 'label' => $r['resources_name'],
-                      'sublabel' => $r['project_name'], 'url' => 'resources.html'];
+                      'sublabel' => $r['project_name'],
+                      'url' => 'resources.html?q=' . rawurlencode($r['resources_name'])];
         }
     }
     json_out(['success' => true, 'query' => $qtext, 'suggestions' => $out]);

@@ -46,7 +46,7 @@ window.GroupSync = window.GroupSync || {};
       if (!list.classList.contains('open')) return;
       if (e.key === 'ArrowDown') { active = Math.min(active + 1, items.length - 1); draw(); e.preventDefault(); }
       else if (e.key === 'ArrowUp') { active = Math.max(active - 1, 0); draw(); e.preventDefault(); }
-      else if (e.key === 'Enter' && active >= 0) { pick(active); e.preventDefault(); }
+      else if (e.key === 'Enter' && items.length) { pick(active >= 0 ? active : 0); e.preventDefault(); }
       else if (e.key === 'Escape') list.classList.remove('open');
     });
     list.addEventListener('mousedown', (e) => {

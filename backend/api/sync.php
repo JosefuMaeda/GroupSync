@@ -201,6 +201,27 @@ try {
                 break;
             }
 
+            case 'updateRole': {
+                $pid = (int) ($op['projectId'] ?? 0);
+                $target = (int) ($op['userId'] ?? 0);
+                if (my_role($conn, $pid, $uid) !== 'Owner') throw new UserError('Only the project owner can change roles.');
+
+                $newRole = ($op['role'] ?? '') === 'Owner' ? 'Owner' : 'Member';
+                $current = my_role($conn, $pid, $target);
+                if (!$current) throw new UserError('That person is not in this project.');
+                if ($current === $newRole) break;   // nothing to change
+                if ($target === $uid) throw new UserError('You cannot change your own role.');
+
+                $proj = q($conn, 'SELECT project_name, created_by FROM projects WHERE project_id = ?', 'i', [$pid]);
+                if (!$proj) throw new UserError('Project not found.');
+                if ((int) $proj[0]['created_by'] === $target) throw new UserError('The person who created the project always stays the owner.');
+
+                run($conn, 'UPDATE project_members SET role = ? WHERE project_id = ? AND user_id = ?', 'sii', [$newRole, $pid, $target]);
+                notify($conn, $target, $pid, 'Role changed',
+                    $myName . ' changed your role in ' . $proj[0]['project_name'] . ' to ' . $newRole . '.', 'projectUpdates');
+                break;
+            }
+
             case 'createResource': {
                 $pid = (int) ($op['projectId'] ?? 0);
                 if (!$pid || !my_role($conn, $pid, $uid)) throw new UserError('Join or create a project before adding resources.');
