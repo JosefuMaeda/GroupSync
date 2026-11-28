@@ -142,17 +142,15 @@
         <div class="card">
           <div class="filter-toolbar">
             <div class="tab-bar" id="taskStatusTabs">
-              <button class="tab-btn active" data-tab="All">All (5)</button>
-              <button class="tab-btn" data-tab="Pending">Pending (3)</button>
-              <button class="tab-btn" data-tab="In Progress">In Progress (1)</button>
-              <button class="tab-btn" data-tab="Completed">Completed (1)</button>
+              <button class="tab-btn active" data-tab="All">All (0)</button>
+              <button class="tab-btn" data-tab="Pending">Pending (0)</button>
+              <button class="tab-btn" data-tab="In Progress">In Progress (0)</button>
+              <button class="tab-btn" data-tab="Completed">Completed (0)</button>
             </div>
 
             <div class="dropdown-filters">
               <select id="filterProject" class="filter-select">
                 <option value="All">Project: All</option>
-                <option value="GroupSync">GroupSync</option>
-                <option value="StudySync">StudySync</option>
               </select>
               <select id="filterPriority" class="filter-select">
                 <option value="All">Priority: All</option>
@@ -203,19 +201,11 @@
         <div class="form-group">
           <label for="newTaskProject">Project</label>
           <select id="newTaskProject" class="form-control">
-            <option value="GroupSync">GroupSync</option>
-            <option value="StudySync">StudySync</option>
-            <option value="Food Roulette">Food Roulette</option>
-            <option value="TeamConnect">TeamConnect</option>
           </select>
         </div>
         <div class="form-group">
           <label for="newTaskAssignee">Assigned To</label>
           <select id="newTaskAssignee" class="form-control">
-            <option value="Admin">Admin</option>
-            <option value="John D.">John D.</option>
-            <option value="Maria J.">Maria J.</option>
-            <option value="Ralph L.">Ralph L.</option>
           </select>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
@@ -242,13 +232,36 @@
 
   <script src="js/storage.js"></script>
   <script src="js/calculations.js"></script>
-  <script src="js/auth.js"></script>
   <script src="js/ui.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       window.GroupSync.UI.initShell('tasks');
 
       let activeTab = 'All';
+
+      // Fill the project and assignee dropdowns from the saved data (no hardcoded names)
+      function populateDropdowns() {
+        const data = window.GroupSync.Storage.getData();
+        const opt = (value, label) => `<option value="${value}">${label}</option>`;
+        document.getElementById('filterProject').innerHTML =
+          opt('All', 'Project: All') + data.projects.map(p => opt(p.name, p.name)).join('');
+        document.getElementById('newTaskProject').innerHTML = data.projects.length
+          ? data.projects.map(p => opt(p.name, p.name)).join('')
+          : opt('', 'No projects yet - create one first');
+        document.getElementById('newTaskProject').required = true;
+        fillAssignees();
+      }
+
+      // The assignee list only has the members of the chosen project
+      function fillAssignees() {
+        const data = window.GroupSync.Storage.getData();
+        const proj = data.projects.find(p => p.name === document.getElementById('newTaskProject').value);
+        document.getElementById('newTaskAssignee').innerHTML =
+          window.GroupSync.Storage.getProjectMembers(data, proj)
+            .map(m => `<option value="${m.name}">${m.name}</option>`).join('');
+      }
+      populateDropdowns();
+      document.getElementById('newTaskProject').addEventListener('change', fillAssignees);
 
       function getStatusBadgeClass(status) {
         if (status === 'In Progress') return 'badge-in-progress';
@@ -263,8 +276,18 @@
         const prioVal = document.getElementById('filterPriority').value;
         const statVal = document.getElementById('filterStatus').value;
 
-        // Primary 5 tasks shown by default plus any newly created tasks
-        const visiblePool = data.tasks.filter(t => t.id !== 'task-6' && t.id !== 'task-7');
+        const visiblePool = data.tasks;
+
+        const isDone = (t) => t.status === 'Completed' || t.status === 'Done';
+        const tabCounts = {
+          'All': visiblePool.length,
+          'Pending': visiblePool.filter(t => t.status === 'Pending').length,
+          'In Progress': visiblePool.filter(t => t.status === 'In Progress').length,
+          'Completed': visiblePool.filter(isDone).length
+        };
+        document.querySelectorAll('#taskStatusTabs .tab-btn').forEach(btn => {
+          btn.textContent = `${btn.dataset.tab} (${tabCounts[btn.dataset.tab]})`;
+        });
 
         const filtered = visiblePool.filter(t => {
           const matchesSearch = t.title.toLowerCase().includes(search) || t.assignee.toLowerCase().includes(search);
@@ -277,7 +300,9 @@
           return matchesSearch && matchesProj && matchesPrio && matchesStat && matchesTab;
         });
 
-        document.getElementById('tasksTableBody').innerHTML = filtered.map(task => `
+        document.getElementById('tasksTableBody').innerHTML = !filtered.length
+          ? '<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:24px;">No tasks yet.</td></tr>'
+          : filtered.map(task => `
           <tr>
             <td><strong>${task.title}</strong></td>
             <td>${task.project}</td>
@@ -307,6 +332,7 @@
         if (task) {
           const idx = order.indexOf(task.status === 'Done' ? 'Completed' : task.status);
           task.status = order[(idx + 1) % order.length];
+          task.completedAt = task.status === 'Completed' ? new Date().toISOString() : null;
           window.GroupSync.Storage.saveData(data);
           renderTasks();
           window.GroupSync.UI.showToast(`Updated "${task.title}" to ${task.status}`);
@@ -354,7 +380,8 @@
           priority: document.getElementById('newTaskPriority').value,
           dueDate: document.getElementById('newTaskDue').value,
           status: 'Pending',
-          boardColumn: 'To Do'
+          boardColumn: 'To Do',
+          completedAt: null
         });
         window.GroupSync.Storage.saveData(data);
         modal.classList.remove('open');

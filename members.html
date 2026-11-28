@@ -116,6 +116,7 @@
           <div class="page-title">
             <h1>Members</h1>
             <p>Manage your project members and their roles.</p>
+            <select id="memberProject" class="form-control" style="margin-top:10px; max-width:260px;"></select>
           </div>
           <button class="btn btn-primary" id="openInviteBtn">
             <i data-lucide="plus"></i> Invite Member
@@ -173,21 +174,39 @@
 
   <script src="js/storage.js"></script>
   <script src="js/calculations.js"></script>
-  <script src="js/auth.js"></script>
   <script src="js/ui.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       window.GroupSync.UI.initShell('members');
 
+      const projSelect = document.getElementById('memberProject');
+      (function fillProjectSelect() {
+        const data = window.GroupSync.Storage.getData();
+        projSelect.innerHTML = data.projects.length
+          ? data.projects.map(p => `<option value="${p.id}">${p.name}</option>`).join('')
+          : '<option value="">No projects yet</option>';
+        const wanted = new URLSearchParams(window.location.search).get('project');
+        if (wanted && data.projects.some(p => p.id === wanted)) projSelect.value = wanted;
+      })();
+
+      function currentProject(data) {
+        return data.projects.find(p => p.id === projSelect.value);
+      }
+
       function renderMembers() {
         const data = window.GroupSync.Storage.getData();
         const query = document.getElementById('memberSearch').value.toLowerCase();
-        const filtered = data.members.filter(m =>
+        const proj = currentProject(data);
+        const filtered = window.GroupSync.Storage.getProjectMembers(data, proj).filter(m =>
           m.name.toLowerCase().includes(query) || m.role.toLowerCase().includes(query)
         );
 
         document.getElementById('membersTableBody').innerHTML = filtered.map(m => {
-          const isOwner = m.role === 'Owner';
+          const role = (m.roles && proj && m.roles[proj.id]) || m.role;
+          const isOwner = role === 'Owner';
+          const memberTasks = data.tasks.filter(t => t.assignee === m.name);
+          const assignedCount = memberTasks.length;
+          const completedCount = memberTasks.filter(t => t.status === 'Completed' || t.status === 'Done').length;
           const avatarBg = isOwner ? '#2563EB' : '#DBEAFE';
           const avatarText = isOwner ? '#FFFFFF' : '#1E40AF';
           return `
@@ -199,10 +218,10 @@
                 </div>
               </td>
               <td>
-                <span class="badge ${isOwner ? 'badge-owner' : 'badge-member'}">${m.role}</span>
+                <span class="badge ${isOwner ? 'badge-owner' : 'badge-member'}">${role}</span>
               </td>
-              <td>${m.assigned}</td>
-              <td>${m.completed}</td>
+              <td>${assignedCount}</td>
+              <td>${completedCount}</td>
               <td>${m.joined}</td>
               <td>
                 ${!isOwner ? `
@@ -221,7 +240,15 @@
       window.removeMember = function (id, name) {
         if (confirm(`Remove ${name} from this project?`)) {
           const data = window.GroupSync.Storage.getData();
-          data.members = data.members.filter(m => m.id !== id);
+          const proj = currentProject(data);
+          if (proj) {
+            proj.memberIds = proj.memberIds.filter(mid => mid !== id);
+            proj.membersCount = proj.memberIds.length;
+          }
+          // Delete the person completely only if no project uses them anymore
+          if (!data.projects.some(p => (p.memberIds || []).includes(id))) {
+            data.members = data.members.filter(m => m.id !== id);
+          }
           window.GroupSync.Storage.saveData(data);
           renderMembers();
           window.GroupSync.UI.showToast(`${name} removed from project`);
@@ -229,6 +256,7 @@
       };
 
       renderMembers();
+      projSelect.addEventListener('change', renderMembers);
       document.getElementById('memberSearch').addEventListener('input', renderMembers);
 
       const modal = document.getElementById('inviteModal');
@@ -241,21 +269,29 @@
         const name = document.getElementById('invName').value.trim();
         const initials = name.split(' ').map(p => p[0]).join('').toUpperCase().slice(0, 2);
 
+        const newId = 'mem-' + Date.now();
         data.members.push({
-          id: 'mem-' + Date.now(),
+          id: newId,
           initials: initials || 'M',
           name: name,
+          email: document.getElementById('invEmail').value.trim(),
           role: document.getElementById('invRole').value,
           assigned: 0,
           completed: 0,
-          joined: 'Nov 23, 2026',
+          joined: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }), 
           color: '#0EA5E9'
         });
+        const proj = currentProject(data);
+        if (proj) {
+          proj.memberIds.push(newId);
+          proj.membersCount = proj.memberIds.length;
+        }
         window.GroupSync.Storage.saveData(data);
+        if (window.GroupSync.Storage.lastError) return;   // the server explained the problem in a message
         modal.classList.remove('open');
         e.target.reset();
         renderMembers();
-        window.GroupSync.UI.showToast(`Invitation sent to ${name}!`);
+        window.GroupSync.UI.showToast(`${name} was added to the project!`);
       });
     });
   </script>

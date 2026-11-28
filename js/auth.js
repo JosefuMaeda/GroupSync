@@ -198,6 +198,8 @@ loginForm.addEventListener("submit", async (e) => {
     document.getElementById("loginPassword")
       .value;
 
+
+
   loginError.style.display = "none";
 
   loginButton.disabled = true;
@@ -257,44 +259,30 @@ loginForm.addEventListener("submit", async (e) => {
 });
 
 // Join with Code
-joinForm.addEventListener("submit", (e) => {
+joinForm.addEventListener("submit", async (e) => {
   e.preventDefault();
 
-  const code =
-    document.getElementById(
-      "groupCodeInput"
-    ).value.trim();
+  const code = document.getElementById("groupCodeInput").value.trim();
+  codeError.style.display = "none";
 
-  const name =
-    document.getElementById(
-      "joinName"
-    ).value.trim();
+  try {
+    const response = await fetch("backend/api/join.php", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: code })
+    });
+    const data = await response.json();
 
-  // Use existing Join with Code function
-  if (
-    window.GroupSync &&
-    window.GroupSync.Auth &&
-    typeof window.GroupSync.Auth.joinWithCode ===
-      "function"
-  ) {
-
-    const ok =
-      window.GroupSync.Auth.joinWithCode(
-        code,
-        name
-      );
-
-    if (!ok) {
-      codeError.style.display = "block";
-    } else {
-      codeError.style.display = "none";
+    if (data.success) {
+      window.location.href = "dashboard.html";
+      return;
     }
-
-  } else {
-
-    codeError.textContent =
-      "Join with Code is not connected to the backend yet.";
-
+    codeError.textContent = response.status === 401
+      ? "Sign in (or create an account) first, then enter the group code."
+      : (data.message || "That group code was not found.");
+    codeError.style.display = "block";
+  } catch (error) {
+    codeError.textContent = "Unable to connect to the server. Make sure Apache and MySQL are running.";
     codeError.style.display = "block";
   }
 });

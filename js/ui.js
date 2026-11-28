@@ -28,12 +28,12 @@ window.GroupSync = window.GroupSync || {};
     if (bellBtn && dropdown) {
       dropdown.innerHTML = `
         <div style="font-weight:700; margin-bottom:8px; font-size:0.95rem;">Notifications</div>
-        ${data.notifications.map(n => `
+        ${data.notifications.length ? data.notifications.map(n => `
           <div class="notif-item">
             <div>${n.text}</div>
             <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">${n.time}</div>
           </div>
-        `).join('')}
+        `).join('') : '<div style="font-size:0.85rem; color:var(--text-muted);">No notifications yet.</div>'}
       `;
 
       bellBtn.addEventListener('click', (e) => {
@@ -49,7 +49,10 @@ window.GroupSync = window.GroupSync || {};
     if (logoutBtn) {
       logoutBtn.addEventListener('click', (e) => {
         e.preventDefault();
-        window.GroupSync.Auth.logout();
+        localStorage.removeItem('groupsync_user');
+        fetch('backend/api/logout.php', { method: 'POST' })
+          .catch(() => {})
+          .finally(() => { window.location.href = 'index.html'; });
       });
     }
 

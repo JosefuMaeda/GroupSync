@@ -1,189 +1,186 @@
 window.GroupSync = window.GroupSync || {};
 
+// Server-backed storage. The data now lives in MySQL (through backend/api/*.php),
+// so every signed-in user sees the same shared projects, tasks and members.
+//
+// The pages still call getData() / saveData(data) like before:
+//   getData()   -> loads the signed-in user's workspace from the server (once per page load)
+//   saveData(d) -> compares d with what the server sent, and sends only the changes
 (function () {
-  const STORAGE_KEY = 'groupsync_data_v1';
+  const API = 'backend/api/';
+  const NEW_ID = /^(proj|task|mem|res)-/;   // ids that pages generate for brand-new items
 
-  const defaultData = {
-    currentUser: {
-      name: 'Admin',
-      initials: 'A',
-      role: 'Owner/Admin',
-      email: 'admin@groupsync.com'
-    },
-    projects: [
-      {
-        id: 'proj-1',
-        name: 'GroupSync',
-        subtitle: 'Web Development System',
-        description: 'A platform to help groups monitor tasks, deadlines, and progress in one place.',
-        deadline: 'Dec 1, 2026',
-        membersCount: 4,
-        progress: 68,
-        status: 'In Progress',
-        color: '#2563EB',
-        icon: 'code-2',
-        createdBy: 'Admin',
-        groupCode: 'GS-3103'
-      },
-      {
-        id: 'proj-2',
-        name: 'StudySync',
-        subtitle: 'Academic Study Planner',
-        description: 'Collaborative study schedule and reviewer tracker for finals week.',
-        deadline: 'Dec 15, 2026',
-        membersCount: 4,
-        progress: 32,
-        status: 'In Progress',
-        color: '#8B5CF6',
-        icon: 'bar-chart-2',
-        createdBy: 'Admin',
-        groupCode: 'SS-2026'
-      },
-      {
-        id: 'proj-3',
-        name: 'Food Roulette',
-        subtitle: 'Food Decision App',
-        description: 'Interactive group meal picker for indecisive student teams.',
-        deadline: 'Dec 20, 2026',
-        membersCount: 4,
-        progress: 75,
-        status: 'In Progress',
-        color: '#10B981',
-        icon: 'shopping-cart',
-        createdBy: 'John D.',
-        groupCode: 'FR-8841'
-      },
-      {
-        id: 'proj-4',
-        name: 'TeamConnect',
-        subtitle: 'Group Collaboration Tool',
-        description: 'Real-time student check-ins and sprint planning companion.',
-        deadline: 'Dec 30, 2026',
-        membersCount: 6,
-        progress: 40,
-        status: 'In Progress',
-        color: '#F59E0B',
-        icon: 'users',
-        createdBy: 'Maria J.',
-        groupCode: 'TC-4490'
-      }
-    ],
-    tasks: [
-      {
-        id: 'task-1',
-        title: 'Design the dashboard UI',
-        project: 'GroupSync',
-        assignee: 'Admin',
-        priority: 'High',
-        dueDate: 'Nov 20',
-        status: 'In Progress',
-        boardColumn: 'To Do'
-      },
-      {
-        id: 'task-2',
-        title: 'Set up database',
-        project: 'GroupSync',
-        assignee: 'John D.',
-        priority: 'Medium',
-        dueDate: 'Nov 22',
-        status: 'Completed',
-        boardColumn: 'To Do'
-      },
-      {
-        id: 'task-3',
-        title: 'Write documentation',
-        project: 'GroupSync',
-        assignee: 'Maria J.',
-        priority: 'Low',
-        dueDate: 'Nov 25',
-        status: 'Pending',
-        boardColumn: 'To Do'
-      },
-      {
-        id: 'task-4',
-        title: 'Test features',
-        project: 'GroupSync',
-        assignee: 'Ralph L.',
-        priority: 'Medium',
-        dueDate: 'Nov 24',
-        status: 'Done',
-        boardColumn: 'Doing'
-      },
-      {
-        id: 'task-5',
-        title: 'Prepare presentation',
-        project: 'GroupSync',
-        assignee: 'Admin',
-        priority: 'High',
-        dueDate: 'Dec 1',
-        status: 'Pending',
-        boardColumn: 'Doing'
-      },
-      {
-        id: 'task-6',
-        title: 'Project proposal',
-        project: 'GroupSync',
-        assignee: 'John D.',
-        priority: 'High',
-        dueDate: 'Nov 12',
-        status: 'Completed',
-        boardColumn: 'Done'
-      },
-      {
-        id: 'task-7',
-        title: 'Research features',
-        project: 'GroupSync',
-        assignee: 'Maria J.',
-        priority: 'Medium',
-        dueDate: 'Nov 14',
-        status: 'Completed',
-        boardColumn: 'Done'
-      }
-    ],
-    members: [
-      { id: 'mem-1', initials: 'A', name: 'Admin', role: 'Owner', assigned: 6, completed: 4, joined: 'Nov 10, 2026', color: '#2563EB' },
-      { id: 'mem-2', initials: 'JD', name: 'John D.', role: 'Member', assigned: 5, completed: 4, joined: 'Nov 10, 2026', color: '#0EA5E9' },
-      { id: 'mem-3', initials: 'MJ', name: 'Maria J.', role: 'Member', assigned: 4, completed: 3, joined: 'Nov 10, 2026', color: '#6366F1' },
-      { id: 'mem-4', initials: 'RL', name: 'Ralph L.', role: 'Member', assigned: 4, completed: 2, joined: 'Nov 10, 2026', color: '#14B8A6' }
-    ],
-    resources: [
-      { id: 'res-1', title: 'Project Proposal', type: 'PDF', meta: 'PDF • 245 KB', category: 'Documents', uploadedBy: 'Admin', url: '#' },
-      { id: 'res-2', title: 'UI Mockup', type: 'PNG', meta: 'PNG • 1.2 MB', category: 'Files', uploadedBy: 'Admin', url: '#' },
-      { id: 'res-3', title: 'Project Plan', type: 'XLSX', meta: 'XLSX • 128 KB', category: 'Documents', uploadedBy: 'Admin', url: '#' },
-      { id: 'res-4', title: 'Figma Design', type: 'LINK', meta: 'LINK • figma.com', category: 'Links', uploadedBy: 'Admin', url: 'https://figma.com' }
-    ],
-    notifications: [
-      { id: 'n-1', text: 'Finalize UI Design is marked Due Soon (Nov 20)', time: '10 mins ago' },
-      { id: 'n-2', text: 'John D. completed "Set up database"', time: '2 hours ago' },
-      { id: 'n-3', text: 'Finish API Integration due in 5 days', time: 'Yesterday' }
-    ],
-    settings: {
-      darkMode: false,
-      deadlineReminders: true,
-      taskAssignments: true,
-      projectUpdates: true,
-      accountVisibility: true,
-      projectVisibility: true
+  let cache = null;      // the object pages work with
+  let snapshot = null;   // untouched copy of what the server sent
+  let warned = false;
+
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const isNew = (id) => NEW_ID.test(String(id));
+
+  function emptyData() {
+    return {
+      currentUser: { id: '', name: 'Guest', initials: 'G', role: 'Member', email: '' },
+      projects: [], tasks: [], members: [], resources: [], notifications: [],
+      settings: { darkMode: false, deadlineReminders: true, taskAssignments: true,
+                  projectUpdates: true, accountVisibility: true, projectVisibility: true }
+    };
+  }
+
+  // Synchronous request so the existing page code (which expects data right away) keeps working.
+  function request(method, file, payload) {
+    const x = new XMLHttpRequest();
+    x.open(method, API + file, false);
+    x.setRequestHeader('Content-Type', 'application/json');
+    try {
+      x.send(payload ? JSON.stringify(payload) : null);
+    } catch (e) {
+      return { status: 0, json: { success: false, message: 'Cannot reach the server.' } };
     }
+    let json;
+    try { json = JSON.parse(x.responseText); }
+    catch (e) { json = { success: false, message: 'Server error (' + x.status + '). Is Apache running and backend/db.php set up?' }; }
+    return { status: x.status, json: json };
+  }
+
+  function showProblem(message) {
+    if (window.GroupSync.UI && window.GroupSync.UI.showToast) {
+      window.GroupSync.UI.showToast(message);
+    } else if (!warned) {
+      warned = true;
+      alert(message);
+    }
+  }
+
+  function load() {
+    if (location.protocol === 'file:') {
+      if (!warned) {
+        warned = true;
+        alert('Open GroupSync through XAMPP, e.g. http://localhost/GroupSync/index.html (not by double-clicking the file).');
+      }
+      cache = emptyData();
+      snapshot = clone(cache);
+      return;
+    }
+    const r = request('GET', 'workspace.php');
+    if (r.status === 401) {
+      location.replace('index.html');
+      cache = emptyData();
+    } else if (r.json && r.json.success) {
+      cache = r.json.data;
+    } else {
+      showProblem((r.json && r.json.message) || 'Could not load your data.');
+      cache = emptyData();
+    }
+    snapshot = clone(cache);
+  }
+
+  // ---- work out what changed between the server copy and the page's copy ----
+  function computeOps(before, after) {
+    const ops = [];
+    const byId = (list) => Object.fromEntries((list || []).map((x) => [x.id, x]));
+    const oldProjects = byId(before.projects);
+    const oldTasks = byId(before.tasks);
+
+    const projectIdByName = {};
+    after.projects.forEach((p) => { if (!isNew(p.id)) projectIdByName[p.name] = p.id; });
+    const memberIdByName = {};
+    after.members.forEach((m) => { if (!isNew(m.id)) memberIdByName[m.name] = m.id; });
+
+    // projects + their members
+    after.projects.forEach((p) => {
+      if (isNew(p.id)) {
+        ops.push({ op: 'createProject', name: p.name, subtitle: p.subtitle || '',
+                   description: p.description || '', deadline: p.deadline || '' });
+        return;
+      }
+      const old = oldProjects[p.id];
+      const now = p.memberIds || [];
+      if (old) {
+        (old.memberIds || []).filter((id) => !now.includes(id))
+          .forEach((uid) => ops.push({ op: 'removeMember', projectId: p.id, userId: uid }));
+      }
+      now.filter(isNew).forEach((mid) => {
+        const m = after.members.find((x) => x.id === mid);
+        if (m) ops.push({ op: 'inviteMember', projectId: p.id, email: m.email || '', role: m.role || 'Member' });
+      });
+    });
+
+    // tasks
+    after.tasks.forEach((t) => {
+      if (isNew(t.id)) {
+        ops.push({ op: 'createTask', projectId: t.projectId || projectIdByName[t.project],
+                   title: t.title, assigneeId: memberIdByName[t.assignee] || null,
+                   priority: t.priority, dueDate: t.dueDate || '', status: t.status });
+        return;
+      }
+      const old = oldTasks[t.id];
+      if (!old) return;
+      const change = {};
+      ['title', 'status', 'priority', 'dueDate'].forEach((k) => { if (t[k] !== old[k]) change[k] = t[k]; });
+      if (t.assignee !== old.assignee) change.assigneeId = memberIdByName[t.assignee] || null;
+      if (Object.keys(change).length) ops.push(Object.assign({ op: 'updateTask', id: t.id }, change));
+    });
+    before.tasks.forEach((t) => {
+      if (!after.tasks.some((x) => x.id === t.id)) ops.push({ op: 'deleteTask', id: t.id });
+    });
+
+    // resources
+    const firstProject = after.projects.find((p) => !isNew(p.id));
+    after.resources.forEach((r) => {
+      if (isNew(r.id)) {
+        ops.push({ op: 'createResource', projectId: r.projectId || (firstProject && firstProject.id) || '',
+                   title: r.title, type: r.type, category: r.category, url: r.url, meta: r.meta });
+      }
+    });
+    (before.resources || []).forEach((r) => {
+      if (!after.resources.some((x) => x.id === r.id)) ops.push({ op: 'deleteResource', id: r.id });
+    });
+
+    // settings + profile
+    if (JSON.stringify(after.settings) !== JSON.stringify(before.settings)) {
+      ops.push({ op: 'saveSettings', settings: after.settings });
+    }
+    if (after.currentUser.email !== before.currentUser.email) {
+      ops.push({ op: 'updateProfile', email: after.currentUser.email });
+    }
+    return ops;
+  }
+
+  const Storage = {
+    lastError: null,
+
+    getData() {
+      if (!cache) load();
+      return cache;
+    },
+
+    saveData(data) {
+      Storage.lastError = null;
+      const ops = computeOps(snapshot, data);
+      if (ops.length) {
+        const r = request('POST', 'sync.php', { ops: ops });
+        if (!(r.json && r.json.success)) {
+          Storage.lastError = (r.json && r.json.message) || 'Could not save your changes.';
+          showProblem(Storage.lastError);
+        }
+      }
+      load();   // always show what the server really has now
+    },
+
+    // Kept so old calls do not break. Data now lives on the server.
+    resetDemoData() { load(); return cache; },
+
+    getProjectMembers(data, proj) {
+      if (!proj || !Array.isArray(proj.memberIds)) return data.members;
+      return data.members.filter((m) => proj.memberIds.includes(m.id));
+    },
+
+    currentMemberId(data) {
+      return data.currentUser && data.currentUser.id ? data.currentUser.id : null;
+    },
+
+    _computeOps: computeOps   // exposed for testing
   };
 
-  function getData() {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultData));
-      return JSON.parse(JSON.stringify(defaultData));
-    }
-    return JSON.parse(raw);
-  }
-
-  function saveData(data) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  }
-
-  function resetDemoData() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultData));
-    return getData();
-  }
-
-  window.GroupSync.Storage = { getData, saveData, resetDemoData };
+  window.GroupSync.Storage = Storage;
 })();

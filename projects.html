@@ -164,9 +164,8 @@
     </div>
   </div>
 
-  <script src="js/storage.js"></script>
+    <script src="js/storage.js"></script>
   <script src="js/calculations.js"></script>
-  <script src="js/auth.js"></script>
   <script src="js/ui.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
@@ -179,38 +178,44 @@
           p.subtitle.toLowerCase().includes(query.toLowerCase())
         );
 
-        document.getElementById('projectsGrid').innerHTML = filtered.map(proj => `
-          <article class="project-card" onclick="window.location.href='project-details.html?id=${proj.id}'">
-            <div class="proj-card-top">
-              <div>
-                <h2 style="font-size:1.2rem; font-weight:700;">${proj.name}</h2>
-                <p style="font-size:0.88rem; color:var(--text-muted); margin-top:2px;">${proj.subtitle}</p>
-              </div>
-              <div class="proj-icon-box" style="background:${proj.color}18; color:${proj.color};">
-                <i data-lucide="${proj.icon || 'folder'}"></i>
-              </div>
-            </div>
+        document.getElementById('projectsGrid').innerHTML = filtered.map(proj => {
+          const projTasks = data.tasks.filter(t => t.project === proj.name);
+          const doneCount = projTasks.filter(t => t.status === 'Completed' || t.status === 'Done').length;
+          const progress = window.GroupSync.Calculations.calculateProjectProgress(data.tasks, proj.name);
 
-            <div class="proj-progress-row">
-              <div class="progress-track">
-                <div class="progress-fill" style="width:${proj.progress}%; background:${proj.color};"></div>
+          return `
+            <article class="project-card" onclick="window.location.href='project-details.html?id=${proj.id}'">
+              <div class="proj-card-top">
+                <div>
+                  <h2 style="font-size:1.2rem; font-weight:700;">${proj.name}</h2>
+                  <p style="font-size:0.88rem; color:var(--text-muted); margin-top:2px;">${proj.subtitle}</p>
+                </div>
+                <div class="proj-icon-box" style="background:${proj.color}18; color:${proj.color};">
+                  <i data-lucide="${proj.icon || 'folder'}"></i>
+                </div>
               </div>
-              <strong style="font-size:0.9rem;">${proj.progress}%</strong>
-            </div>
 
-            <div class="proj-card-meta">
-              <span>Due ${proj.deadline}</span>
-              <span>${proj.name === 'GroupSync' ? 'Complete' : proj.deadline}</span>
-            </div>
+              <div class="proj-progress-row">
+                <div class="progress-track">
+                  <div class="progress-fill" style="width:${progress}%; background:${proj.color};"></div>
+                </div>
+                <strong style="font-size:0.9rem;">${progress}%</strong>
+              </div>
 
-            <div class="proj-card-bottom">
-              <span style="display:inline-flex; align-items:center; gap:6px; color:var(--text-muted);">
-                <i data-lucide="users" style="width:16px; height:16px;"></i> ${proj.membersCount} Members
-              </span>
-              <strong style="font-size:0.85rem;">${proj.status}</strong>
-            </div>
-          </article>
-        `).join('');
+              <div class="proj-card-meta">
+                <span>Due ${proj.deadline}</span>
+                <span>${progress === 100 ? 'Complete' : `${doneCount} of ${projTasks.length} tasks done`}</span>
+              </div>
+
+              <div class="proj-card-bottom">
+                <span style="display:inline-flex; align-items:center; gap:6px; color:var(--text-muted);">
+                  <i data-lucide="users" style="width:16px; height:16px;"></i> ${(proj.memberIds || []).length || proj.membersCount || 1} Members
+                </span>
+                <strong style="font-size:0.85rem;">${proj.status}</strong>
+              </div>
+            </article>
+          `;
+        }).join('');
 
         if (window.lucide) window.lucide.createIcons();
       }
@@ -234,7 +239,8 @@
           subtitle: document.getElementById('projSub').value,
           description: 'Collaborative student project workspace.',
           deadline: document.getElementById('projDeadline').value,
-          membersCount: 4,
+          memberIds: [window.GroupSync.Storage.currentMemberId(data)].filter(Boolean),
+          membersCount: 1,
           progress: 0,
           status: 'In Progress',
           color: '#2563EB',

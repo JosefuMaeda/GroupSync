@@ -1,68 +1,28 @@
 <?php
+require_once __DIR__ . '/bootstrap.php';
 
-require_once "../db.php";
-
-header("Content-Type: application/json");
-
-if ($_SERVER["REQUEST_METHOD"] !== "POST") {
-    echo json_encode([
-        "success" => false,
-        "message" => "Invalid request method."
-    ]);
-    exit;
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    fail('Invalid request method.', 405);
 }
 
-$data = json_decode(file_get_contents("php://input"), true);
+$data = body();
+$email = trim($data['email'] ?? '');
+$password = $data['password'] ?? '';
 
-$email = $data["email"] ?? "";
-$password = $data["password"] ?? "";
-
-if (empty($email) || empty($password)) {
-    echo json_encode([
-        "success" => false,
-        "message" => "Email and password are required."
-    ]);
-    exit;
+if ($email === '' || $password === '') {
+    fail('Email and password are required.');
 }
 
-$stmt = $conn->prepare(
-    "SELECT user_id, name, email, password, role
-     FROM users
-     WHERE email = ?"
-);
+$rows = q($conn, 'SELECT user_id, name, email, password, role FROM users WHERE email = ?', 's', [$email]);
 
-$stmt->bind_param("s", $email);
-$stmt->execute();
-
-$result = $stmt->get_result();
-
-if ($result->num_rows === 0) {
-    echo json_encode([
-        "success" => false,
-        "message" => "Invalid email or password."
-    ]);
-    exit;
+if (!$rows || !password_verify($password, $rows[0]['password'])) {
+    fail('Invalid email or password.', 401);
 }
 
-$user = $result->fetch_assoc();
+$user = $rows[0];
+unset($user['password']);
 
-if (!password_verify($password, $user["password"])) {
-    echo json_encode([
-        "success" => false,
-        "message" => "Invalid email or password."
-    ]);
-    exit;
-}
+session_regenerate_id(true);
+$_SESSION['user_id'] = (int) $user['user_id'];
 
-unset($user["password"]);
-
-echo json_encode([
-    "success" => true,
-    "message" => "Login successful.",
-    "user" => $user
-]);
-
-$stmt->close();
-$conn->close();
-
-?>
+json_out(['success' => true, 'message' => 'Login successful.', 'user' => $user]);

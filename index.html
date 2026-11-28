@@ -336,6 +336,14 @@
       </div>
 
 
+      <!-- Sample account hint -->
+
+      <p style="font-size:0.82rem; color:#64748b; margin:0 0 12px;">
+        New here? Open <strong>Create Account</strong> first.<br />
+        Teammates can use <strong>Join with Code</strong> after signing in.
+      </p>
+
+
       <!-- Login Error -->
 
       <div
@@ -720,6 +728,8 @@
           .value;
 
 
+
+
       loginError.style.display = "none";
 
 
@@ -811,68 +821,37 @@
     // JOIN WITH CODE
     // =================================================
 
-    joinForm.addEventListener("submit", (e) => {
+    joinForm.addEventListener("submit", async (e) => {
 
       e.preventDefault();
 
+      const code = document.getElementById("groupCodeInput").value.trim();
 
-      const code =
-        document.getElementById(
-          "groupCodeInput"
-        ).value.trim();
+      codeError.style.display = "none";
 
-      const name =
-        document.getElementById(
-          "joinName"
-        ).value.trim();
+      try {
+        const response = await fetch("backend/api/join.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: code })
+        });
 
+        const data = await response.json();
 
-      /*
-       * This keeps your existing Join with Code
-       * functionality.
-       *
-       * If auth.js exists and contains the
-       * GroupSync.Auth.joinWithCode() function,
-       * it will be used.
-       */
-
-      if (
-        window.GroupSync &&
-        window.GroupSync.Auth &&
-        typeof window.GroupSync.Auth.joinWithCode === "function"
-      ) {
-
-        const ok =
-          window.GroupSync.Auth.joinWithCode(
-            code,
-            name
-          );
-
-
-        if (!ok) {
-
-          codeError.style.display =
-            "block";
-
+        if (data.success) {
+          window.location.href = "dashboard.html";
+          return;
         }
 
-        else {
+        codeError.textContent = response.status === 401
+          ? "Sign in (or create an account) first, then enter the group code."
+          : (data.message || "That group code was not found.");
+        codeError.style.display = "block";
 
-          codeError.style.display =
-            "none";
-
-        }
-
-      }
-
-      else {
-
+      } catch (error) {
         codeError.textContent =
-          "Join with Code is not connected to the backend yet.";
-
-        codeError.style.display =
-          "block";
-
+          "Unable to connect to the server. Make sure Apache and MySQL are running.";
+        codeError.style.display = "block";
       }
 
     });

@@ -180,17 +180,17 @@
           <div class="proj-banner-left">
             <div class="proj-large-icon"><i data-lucide="users" style="width:28px; height:28px;"></i></div>
             <div>
-              <h1 id="projTitle" style="font-size:1.5rem; font-weight:700;">GroupSync</h1>
-              <p id="projSubtitle" style="color:var(--text-muted); font-size:0.92rem;">Web Development System for Group Projects</p>
+              <h1 id="projTitle" style="font-size:1.5rem; font-weight:700;">No project yet</h1>
+              <p id="projSubtitle" style="color:var(--text-muted); font-size:0.92rem;">Create a project from the dashboard to see its details here.</p>
             </div>
           </div>
           <div class="proj-banner-right">
             <div style="display:flex; justify-content:space-between; font-size:0.88rem; font-weight:600; margin-bottom:8px;">
-              <span id="projProgressText">68% Complete</span>
-              <span id="projDueText" style="color:var(--text-muted);">Due Dec 1</span>
+              <span id="projProgressText">0% Complete</span>
+              <span id="projDueText" style="color:var(--text-muted);"></span>
             </div>
             <div class="progress-track">
-              <div class="progress-fill" id="projProgressBar" style="width:68%;"></div>
+              <div class="progress-fill" id="projProgressBar" style="width:0%;"></div>
             </div>
           </div>
         </section>
@@ -199,7 +199,7 @@
         <div class="tab-bar">
           <button class="tab-btn active">Overview</button>
           <a href="tasks.html" class="tab-btn">Tasks</a>
-          <a href="members.html" class="tab-btn">Members</a>
+          <a href="members.html" class="tab-btn" id="membersTabLink">Members</a>
           <a href="resources.html" class="tab-btn">Resources</a>
           <a href="reports.html" class="tab-btn">Activity</a>
         </div>
@@ -210,19 +210,19 @@
           <div class="card">
             <h2 style="font-size:1.05rem; margin-bottom:12px;">About This Project</h2>
             <p id="projDesc" style="font-size:0.9rem; color:var(--text-muted); margin-bottom:20px;">
-              A platform to help groups monitor tasks, deadlines, and progress in one place.
+              No project selected.
             </p>
 
             <div style="margin-bottom:16px;">
               <div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:2px;">Deadline</div>
-              <strong id="projDeadlineFull" style="font-size:0.95rem;">Dec 1, 2026</strong>
+              <strong id="projDeadlineFull" style="font-size:0.95rem;">-</strong>
             </div>
 
             <div>
               <div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:6px;">Created By</div>
               <div style="display:flex; align-items:center; gap:10px;">
-                <span style="width:28px; height:28px; border-radius:50%; background:var(--primary-blue); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:0.8rem; font-weight:700;">A</span>
-                <strong id="projCreator" style="font-size:0.92rem;">Admin</strong>
+                <span style="width:28px; height:28px; border-radius:50%; background:var(--primary-blue); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:0.8rem; font-weight:700;" id="projCreatorAvatar">-</span>
+                <strong id="projCreator" style="font-size:0.92rem;">-</strong>
               </div>
             </div>
           </div>
@@ -239,21 +239,21 @@
             <div class="kanban-grid">
               <div class="kanban-col col-todo">
                 <div class="kanban-col-header">
-                  <span>TO DO (<span id="countTodo">3</span>)</span>
+                  <span>TO DO (<span id="countTodo">0</span>)</span>
                 </div>
                 <div id="colTodoList"></div>
               </div>
 
               <div class="kanban-col col-doing">
                 <div class="kanban-col-header">
-                  <span>DOING (<span id="countDoing">2</span>)</span>
+                  <span>DOING (<span id="countDoing">0</span>)</span>
                 </div>
                 <div id="colDoingList"></div>
               </div>
 
               <div class="kanban-col col-done">
                 <div class="kanban-col-header">
-                  <span>DONE (<span id="countDone">2</span>)</span>
+                  <span>DONE (<span id="countDone">0</span>)</span>
                 </div>
                 <div id="colDoneList"></div>
               </div>
@@ -276,10 +276,6 @@
         <div class="form-group">
           <label for="cardAssignee">Assign To</label>
           <select id="cardAssignee" class="form-control">
-            <option value="Admin">Admin</option>
-            <option value="John D.">John D.</option>
-            <option value="Maria J.">Maria J.</option>
-            <option value="Ralph L.">Ralph L.</option>
           </select>
         </div>
         <div class="form-group">
@@ -300,34 +296,49 @@
 
   <script src="js/storage.js"></script>
   <script src="js/calculations.js"></script>
-  <script src="js/auth.js"></script>
   <script src="js/ui.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       window.GroupSync.UI.initShell('projects');
 
-      const BOARD_KEY = 'groupsync_kanban_v1';
-      const defaultBoard = [
-        { id: 'kb-1', title: 'Design UI', assignee: 'Admin', column: 'To Do' },
-        { id: 'kb-2', title: 'Set up database', assignee: 'John D.', column: 'To Do' },
-        { id: 'kb-3', title: 'Write documentation', assignee: 'Maria J.', column: 'To Do' },
-        { id: 'kb-4', title: 'Develop backend', assignee: 'John D.', column: 'Doing' },
-        { id: 'kb-5', title: 'Test features', assignee: 'Ralph L.', column: 'Doing' },
-        { id: 'kb-6', title: 'Project proposal', assignee: 'Admin', column: 'Done' },
-        { id: 'kb-7', title: 'Research features', assignee: 'Maria J.', column: 'Done' }
-      ];
+      const COLUMN_BY_STATUS = { 'Pending': 'To Do', 'In Progress': 'Doing', 'Completed': 'Done', 'Done': 'Done' };
+const STATUS_BY_COLUMN = { 'To Do': 'Pending', 'Doing': 'In Progress', 'Done': 'Completed' };
 
-      function getBoardTasks() {
-        const raw = localStorage.getItem(BOARD_KEY);
-        if (!raw) {
-          localStorage.setItem(BOARD_KEY, JSON.stringify(defaultBoard));
-          return JSON.parse(JSON.stringify(defaultBoard));
-        }
-        return JSON.parse(raw);
+      // Pick the project from the ?id= in the URL (falls back to the first project)
+      function getCurrentProject(data) {
+        const id = new URLSearchParams(window.location.search).get('id');
+        return data.projects.find(p => p.id === id) || data.projects[0];
       }
 
-      function saveBoardTasks(items) {
-        localStorage.setItem(BOARD_KEY, JSON.stringify(items));
+      // Fill the header and the assignee dropdown from saved data (no hardcoded sample values)
+      (function fillProjectInfo() {
+        const data = window.GroupSync.Storage.getData();
+        const proj = getCurrentProject(data);
+        if (proj) {
+          document.getElementById('projTitle').textContent = proj.name;
+          document.getElementById('projSubtitle').textContent = proj.subtitle || '';
+          document.getElementById('projDueText').textContent = proj.deadline ? `Due ${proj.deadline}` : '';
+          document.getElementById('projDesc').textContent = proj.description || '';
+          document.getElementById('projDeadlineFull').textContent = proj.deadline || '-';
+          document.getElementById('projCreator').textContent = proj.createdBy || '-';
+          document.getElementById('projCreatorAvatar').textContent = (proj.createdBy || '-').trim().charAt(0).toUpperCase();
+        }
+        document.getElementById('cardAssignee').innerHTML =
+          window.GroupSync.Storage.getProjectMembers(data, proj).map(m => `<option value="${m.name}">${m.name}</option>`).join('');
+        if (proj) document.getElementById('membersTabLink').href = 'members.html?project=' + proj.id;
+      })();
+
+      function getBoardTasks() {
+        const data = window.GroupSync.Storage.getData();
+        const proj = getCurrentProject(data);
+        return data.tasks
+          .filter(t => !proj || t.project === proj.name)
+          .map(t => ({
+            id: t.id,
+            title: t.title,
+            assignee: t.assignee,
+            column: COLUMN_BY_STATUS[t.status] || 'To Do'
+          }));
       }
 
       function renderBoard() {
@@ -362,29 +373,29 @@
           `;
         };
 
-        document.getElementById('colTodoList').innerHTML = todo.map(renderCard).join('');
-        document.getElementById('colDoingList').innerHTML = doing.map(renderCard).join('');
-        document.getElementById('colDoneList').innerHTML = done.map(renderCard).join('');
+        const emptyNote = '<p style="font-size:0.82rem; color:var(--text-muted);">No cards yet.</p>';
+        document.getElementById('colTodoList').innerHTML = todo.length ? todo.map(renderCard).join('') : emptyNote;
+        document.getElementById('colDoingList').innerHTML = doing.length ? doing.map(renderCard).join('') : emptyNote;
+        document.getElementById('colDoneList').innerHTML = done.length ? done.map(renderCard).join('') : emptyNote;
 
         // Update progress bar
         const pct = items.length ? Math.round((done.length / items.length) * 100) : 0;
-        // Keep initial 68% match if untouched, otherwise live percentage
-        const isDefault = items.length === 7 && done.length === 2;
-        const displayPct = isDefault ? 68 : pct;
-        document.getElementById('projProgressText').textContent = `${displayPct}% Complete`;
-        document.getElementById('projProgressBar').style.width = `${displayPct}%`;
+        document.getElementById('projProgressText').textContent = `${pct}% Complete`;
+        document.getElementById('projProgressBar').style.width = `${pct}%`;
       }
 
-      window.moveCard = function (id, targetCol) {
-        const items = getBoardTasks();
-        const task = items.find(i => i.id === id);
-        if (task) {
-          task.column = targetCol;
-          saveBoardTasks(items);
-          renderBoard();
-          window.GroupSync.UI.showToast(`Moved "${task.title}" to ${targetCol}`);
-        }
-      };
+        window.moveCard = function (id, targetCol) {
+          const data = window.GroupSync.Storage.getData();
+          const task = data.tasks.find(t => t.id === id);
+          if (task) {
+            task.status = STATUS_BY_COLUMN[targetCol];
+            task.boardColumn = targetCol;
+            task.completedAt = targetCol === 'Done' ? new Date().toISOString() : null;
+            window.GroupSync.Storage.saveData(data);
+            renderBoard();
+            window.GroupSync.UI.showToast(`Moved "${task.title}" to ${targetCol}`);
+          }
+        };
 
       renderBoard();
 
@@ -394,14 +405,21 @@
 
       document.getElementById('boardTaskForm').addEventListener('submit', (e) => {
         e.preventDefault();
-        const items = getBoardTasks();
-        items.push({
-          id: 'kb-' + Date.now(),
+        const data = window.GroupSync.Storage.getData();
+        const proj = getCurrentProject(data);
+        const col = document.getElementById('cardCol').value;
+        data.tasks.unshift({
+          id: 'task-' + Date.now(),
           title: document.getElementById('cardTitle').value,
+          project: proj ? proj.name : '',
           assignee: document.getElementById('cardAssignee').value,
-          column: document.getElementById('cardCol').value
+          priority: 'Medium',
+          dueDate: '',
+          status: STATUS_BY_COLUMN[col],
+          boardColumn: col,
+          completedAt: col === 'Done' ? new Date().toISOString() : null
         });
-        saveBoardTasks(items);
+        window.GroupSync.Storage.saveData(data);
         modal.classList.remove('open');
         e.target.reset();
         renderBoard();

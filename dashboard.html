@@ -144,6 +144,42 @@
       font-size: 0.82rem;
       font-weight: 600;
     }
+
+    /* Team Members grouped by project */
+    .team-group { padding: 12px 0; border-bottom: 1px solid var(--border-color); }
+    .team-group:first-child { padding-top: 4px; }
+    .team-group:last-child { border-bottom: none; padding-bottom: 0; }
+    .team-group-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .team-group-head strong { font-size: 0.92rem; }
+    .team-group-head span { font-size: 0.78rem; color: var(--text-muted); }
+    .team-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .team-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px 5px 5px;
+      background: var(--input-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .team-chip-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
   </style>
 </head>
 <body>
@@ -205,7 +241,7 @@
         <!-- Greeting Hero Banner -->
         <section class="hero-banner">
           <div class="hero-text">
-            <h1 id="greetingTitle">Good morning, Admin!</h1>
+            <h1 id="greetingTitle">Good morning!</h1>
             <p>Let's keep your group projects on track.</p>
             <button class="btn btn-primary" id="openCreateProjBtn">
               <i data-lucide="plus"></i> Create Project
@@ -243,27 +279,7 @@
               <h2>Upcoming Deadlines</h2>
               <i data-lucide="more-horizontal" style="color:var(--text-muted);"></i>
             </div>
-            <div class="deadline-item">
-              <div class="deadline-left">
-                <div class="date-box"><span>NOV</span><strong>20</strong></div>
-                <strong style="font-size:0.92rem;">Finalize UI Design</strong>
-              </div>
-              <span class="badge badge-due-soon">Due Soon</span>
-            </div>
-            <div class="deadline-item">
-              <div class="deadline-left">
-                <div class="date-box"><span>NOV</span><strong>25</strong></div>
-                <strong style="font-size:0.92rem;">Finish API Integration</strong>
-              </div>
-              <span class="badge badge-in-progress">In 5 days</span>
-            </div>
-            <div class="deadline-item">
-              <div class="deadline-left">
-                <div class="date-box"><span>DEC</span><strong>01</strong></div>
-                <strong style="font-size:0.92rem;">Project Presentation</strong>
-              </div>
-              <span class="badge badge-in-progress">In 11 days</span>
-            </div>
+            <div id="deadlineList"></div>
           </div>
 
           <!-- Your Tasks Card -->
@@ -273,10 +289,10 @@
               <a href="tasks.html" style="font-size:0.84rem; color:var(--primary-blue); font-weight:600;">All Tasks</a>
             </div>
             <div class="tab-bar" id="dashTaskTabs">
-              <button class="tab-btn active" data-filter="All">All (5)</button>
-              <button class="tab-btn" data-filter="Pending">Pending (3)</button>
-              <button class="tab-btn" data-filter="In Progress">In Progress (1)</button>
-              <button class="tab-btn" data-filter="Completed">Completed (1)</button>
+              <button class="tab-btn active" data-filter="All">All (0)</button>
+              <button class="tab-btn" data-filter="Pending">Pending (0)</button>
+              <button class="tab-btn" data-filter="In Progress">In Progress (0)</button>
+              <button class="tab-btn" data-filter="Completed">Completed (0)</button>
             </div>
             <div id="dashTaskList"></div>
           </div>
@@ -287,7 +303,7 @@
               <h2>Team Members</h2>
               <a href="members.html" style="font-size:0.84rem; color:var(--primary-blue); font-weight:600;">Manage</a>
             </div>
-            <div class="members-row" id="dashMembersRow"></div>
+            <div id="dashMembersRow" style="padding-top:8px;"></div>
           </div>
         </section>
       </main>
@@ -321,7 +337,6 @@
 
   <script src="js/storage.js"></script>
   <script src="js/calculations.js"></script>
-  <script src="js/auth.js"></script>
   <script src="js/ui.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
@@ -331,34 +346,51 @@
         const data = window.GroupSync.Storage.getData();
         document.getElementById('greetingTitle').textContent = `Good morning, ${data.currentUser.name}!`;
 
-        // Render Featured Project (GroupSync)
-        const mainProj = data.projects[0];
-        document.getElementById('featuredProjectContainer').innerHTML = `
-          <div class="featured-project" onclick="window.location.href='project-details.html'">
+        // Render all projects (each card opens its own details page)
+        document.getElementById('featuredProjectContainer').innerHTML = data.projects.length
+          ? data.projects.map(proj => {
+              const progress = window.GroupSync.Calculations.calculateProjectProgress(data.tasks, proj.name);
+              return `
+          <div class="featured-project" style="margin-bottom:12px;" onclick="window.location.href='project-details.html?id=${proj.id}'">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
               <div>
-                <h3 style="font-size:1.05rem;">${mainProj.name}</h3>
-                <p style="font-size:0.84rem; color:var(--text-muted);">${mainProj.subtitle}</p>
+                <h3 style="font-size:1.05rem;">${proj.name}</h3>
+                <p style="font-size:0.84rem; color:var(--text-muted);">${proj.subtitle || ''}</p>
               </div>
-              <strong style="font-size:0.95rem;">${mainProj.progress}%</strong>
+              <strong style="font-size:0.95rem;">${progress}%</strong>
             </div>
             <div class="progress-track">
-              <div class="progress-fill" style="width:${mainProj.progress}%;"></div>
+              <div class="progress-fill" style="width:${progress}%;"></div>
             </div>
             <div class="proj-meta-footer">
-              <span>${mainProj.deadline}</span>
-              <span>${mainProj.membersCount} Members</span>
+              <span>${proj.deadline}</span>
+              <span>${(proj.memberIds || []).length || 1} Members</span>
             </div>
-          </div>
-        `;
+          </div>`;
+            }).join('')
+          : `<p style="font-size:0.9rem; color:var(--text-muted);">No projects yet. Use "Create Project" to start your first one.</p>`;
 
         // Render Tasks Preview
-        const mainTasks = data.tasks.slice(0, 5);
+        // Only the tasks assigned to the logged-in member
+        const myTasks = data.tasks.filter(t => t.assignee === data.currentUser.name);
+        const mainTasks = myTasks.slice(0, 5);
+        const isDone = (t) => t.status === 'Completed' || t.status === 'Done';
+        const tabCounts = {
+          'All': mainTasks.length,
+          'Pending': mainTasks.filter(t => t.status === 'Pending').length,
+          'In Progress': mainTasks.filter(t => t.status === 'In Progress').length,
+          'Completed': mainTasks.filter(isDone).length
+        };
+        document.querySelectorAll('#dashTaskTabs .tab-btn').forEach(btn => {
+          btn.textContent = `${btn.dataset.filter} (${tabCounts[btn.dataset.filter]})`;
+        });
         const filtered = taskFilter === 'All'
           ? mainTasks
           : mainTasks.filter(t => t.status === taskFilter || (taskFilter === 'Completed' && t.status === 'Done'));
 
-        document.getElementById('dashTaskList').innerHTML = filtered.map(task => {
+        document.getElementById('dashTaskList').innerHTML = !filtered.length
+          ? '<p style="font-size:0.9rem; color:var(--text-muted); padding:8px 0;">No tasks yet.</p>'
+          : filtered.map(task => {
           const prioClass = `badge-${task.priority.toLowerCase()}`;
           return `
             <div class="task-preview-row">
@@ -374,13 +406,51 @@
           `;
         }).join('');
 
-        // Render Team Members
-        document.getElementById('dashMembersRow').innerHTML = data.members.map(m => `
-          <div class="member-bubble">
-            <div class="member-circle" style="background:${m.color};">${m.initials}</div>
-            <span>${m.name}</span>
-          </div>
-        `).join('');
+        // Render Team Members, grouped by project (project first, then its members)
+        document.getElementById('dashMembersRow').innerHTML = data.projects.length
+          ? data.projects.map(proj => {
+              const people = window.GroupSync.Storage.getProjectMembers(data, proj);
+              return `
+          <div class="team-group">
+            <div class="team-group-head">
+              <strong>${proj.name}</strong>
+              <span>${people.length} ${people.length === 1 ? 'member' : 'members'}</span>
+            </div>
+            <div class="team-chips">
+              ${people.map(m => `
+                <div class="team-chip">
+                  <div class="team-chip-avatar" style="background:${m.color};">${m.initials}</div>
+                  ${m.name}
+                </div>`).join('')}
+            </div>
+          </div>`;
+            }).join('')
+          : '<p style="font-size:0.9rem; color:var(--text-muted);">No projects yet.</p>';
+
+        // Render Upcoming Deadlines (from real tasks that are not completed yet)
+        const MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+        const upcoming = myTasks
+          .filter(t => t.status !== 'Completed' && t.status !== 'Done' && t.dueDate)
+          .map(t => ({ task: t, date: new Date(/\d{4}/.test(t.dueDate) ? t.dueDate : `${t.dueDate}, ${new Date().getFullYear()}`) }))
+          .filter(x => !isNaN(x.date))
+          .sort((a, b) => a.date - b.date)
+          .slice(0, 3);
+
+        document.getElementById('deadlineList').innerHTML = upcoming.length
+          ? upcoming.map(({ task, date }) => {
+              const days = Math.ceil((date - new Date()) / 86400000);
+              const label = days < 0 ? 'Overdue' : days <= 2 ? 'Due Soon' : `In ${days} days`;
+              const cls = days <= 2 ? 'badge-due-soon' : 'badge-in-progress';
+              return `
+                <div class="deadline-item">
+                  <div class="deadline-left">
+                    <div class="date-box"><span>${MONTHS[date.getMonth()]}</span><strong>${String(date.getDate()).padStart(2, '0')}</strong></div>
+                    <strong style="font-size:0.92rem;">${task.title}</strong>
+                  </div>
+                  <span class="badge ${cls}">${label}</span>
+                </div>`;
+            }).join('')
+          : '<p style="font-size:0.9rem; color:var(--text-muted); padding:8px 0;">No upcoming deadlines.</p>';
       }
 
       renderDashboard();
@@ -408,7 +478,8 @@
           subtitle: document.getElementById('projSub').value,
           description: 'New student group project workspace.',
           deadline: document.getElementById('projDeadline').value,
-          membersCount: 4,
+          memberIds: [window.GroupSync.Storage.currentMemberId(data)].filter(Boolean),
+          membersCount: 1,
           progress: 0,
           status: 'In Progress',
           color: '#2563EB',
@@ -419,6 +490,7 @@
         window.GroupSync.Storage.saveData(data);
         modal.classList.remove('open');
         e.target.reset();
+        renderDashboard();
         window.GroupSync.UI.showToast('Project created successfully!');
       });
     });
