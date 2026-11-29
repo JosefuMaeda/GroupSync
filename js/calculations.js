@@ -21,7 +21,6 @@ window.GroupSync = window.GroupSync || {};
     }));
   }
 
-  // "Nov 30, 2026" (or "Nov 30") -> Date, or null when there is no usable date
   function parseDueDate(value) {
     if (!value) return null;
     const text = String(value).trim();
@@ -29,7 +28,6 @@ window.GroupSync = window.GroupSync || {};
     return isNaN(d) ? null : d;
   }
 
-  // Whole calendar days from today until the due date (0 = today, 1 = tomorrow, negative = overdue)
   function daysUntil(value) {
     const due = parseDueDate(value);
     if (!due) return null;
@@ -39,8 +37,6 @@ window.GroupSync = window.GroupSync || {};
     return Math.round((due - today) / 86400000);
   }
 
-  // A task that is not finished and is due today, tomorrow or already overdue is shown as High,
-  // whatever priority it was saved with. Finished tasks keep their saved priority.
   function effectivePriority(task) {
     const done = task.status === 'Completed' || task.status === 'Done';
     if (!done) {

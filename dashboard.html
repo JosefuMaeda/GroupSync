@@ -342,7 +342,6 @@
     document.addEventListener('DOMContentLoaded', () => {
       window.GroupSync.UI.initShell('dashboard');
 
-      // Search box: suggests projects, tasks, members and resources while you type
       const typeLabel = { project: 'Project', task: 'Task', member: 'Member', resource: 'Resource' };
       window.GroupSync.UI.attachSuggest(document.getElementById('globalSearch'), (text) =>
         fetch('backend/api/search.php?q=' + encodeURIComponent(text), { cache: 'no-store' })

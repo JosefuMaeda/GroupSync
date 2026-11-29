@@ -105,7 +105,6 @@ window.GroupSync = window.GroupSync || {};
       });
     });
 
-    // role changes (an owner edits someone's role inside one project)
     const oldMembers = byId(before.members);
     after.members.forEach((m) => {
       const old = oldMembers[m.id];
