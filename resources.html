@@ -70,6 +70,23 @@
       align-items: center;
       gap: 8px;
     }
+    .or-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 4px 0 16px;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .or-divider::before, .or-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border-color);
+    }
     .btn-delete {
       color: var(--danger-text);
       border-color: var(--danger-bg);
@@ -140,7 +157,7 @@
             <p>Access and share important files and links.</p>
           </div>
           <button class="btn btn-primary" id="openUploadBtn">
-            <i data-lucide="plus"></i> Upload File
+            <i data-lucide="plus"></i> Add Resource
           </button>
         </div>
 
@@ -159,7 +176,7 @@
   <!-- Upload File / Link Modal -->
   <div class="modal-backdrop" id="uploadModal">
     <div class="modal-box">
-      <h2 style="margin-bottom: 16px;">Upload Resource or Link</h2>
+      <h2 style="margin-bottom: 16px;">Add Resource</h2>
       <form id="uploadForm">
         <div class="form-group">
           <label for="resTitle">Resource Name</label>
@@ -169,35 +186,27 @@
           <label for="resProject">Project</label>
           <select id="resProject" class="form-control"></select>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-          <div class="form-group">
-            <label for="resType">Add</label>
-            <select id="resType" class="form-control">
-              <option value="FILE">File from my computer</option>
-              <option value="LINK">External Link</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="resCategory">Category</label>
-            <select id="resCategory" class="form-control">
-              <option value="Documents">Documents</option>
-              <option value="Files">Files</option>
-              <option value="Links">Links</option>
-            </select>
-          </div>
+        <div class="form-group">
+          <label for="resCategory">Category</label>
+          <select id="resCategory" class="form-control">
+            <option value="Documents">Documents</option>
+            <option value="Files">Files</option>
+            <option value="Links">Links</option>
+          </select>
         </div>
-        <div class="form-group" id="fileGroup">
-          <label for="resFile">Choose File</label>
+        <div class="form-group">
+          <label for="resUrl">Paste a Link (URL)</label>
+          <input type="text" id="resUrl" class="form-control" placeholder="e.g., https://docs.google.com/..." />
+        </div>
+        <div class="or-divider">or</div>
+        <div class="form-group">
+          <label for="resFile">Upload a File</label>
           <input type="file" id="resFile" class="form-control" accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar,.7z,.odt,.ods,.odp,.mp3,.mp4" />
           <div style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;">Up to 25 MB. PDF, images, Word, Excel, PowerPoint, ZIP and more.</div>
         </div>
-        <div class="form-group" id="urlGroup" style="display:none;">
-          <label for="resUrl">Link (URL)</label>
-          <input type="text" id="resUrl" class="form-control" placeholder="e.g., https://docs.google.com/..." />
-        </div>
         <div class="modal-actions">
           <button type="button" class="btn btn-outline" id="closeUploadBtn">Cancel</button>
-          <button type="submit" class="btn btn-primary" id="uploadSubmitBtn">Upload</button>
+          <button type="submit" class="btn btn-primary" id="uploadSubmitBtn">Add</button>
         </div>
       </form>
     </div>
@@ -221,7 +230,6 @@
         return { cls: 'type-pdf', icon: 'file', pill: '' };
       }
 
-      // The person who uploaded a resource, or an Owner of its project, may delete it
       function canDelete(data, res) {
         if (res.uploadedBy === data.currentUser.name) return true;
         const me = data.members.find(m => m.id === data.currentUser.id);
@@ -301,7 +309,6 @@
         }
       });
 
-      // Opened from the dashboard search? Pre-fill the search text.
       const urlQuery = new URLSearchParams(window.location.search).get('q');
       if (urlQuery) document.getElementById('resourceSearch').value = urlQuery;
 
@@ -319,7 +326,8 @@
       document.getElementById('resourceSearch').addEventListener('input', renderResources);
 
       const modal = document.getElementById('uploadModal');
-      const typeSel = document.getElementById('resType');
+      const urlInput = document.getElementById('resUrl');
+      const fileInput = document.getElementById('resFile');
       const catSel = document.getElementById('resCategory');
 
       function fillProjects() {
@@ -328,17 +336,24 @@
           ? data.projects.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')
           : '<option value="">No projects yet</option>';
       }
-      function syncType() {
-        const isLink = typeSel.value === 'LINK';
-        document.getElementById('fileGroup').style.display = isLink ? 'none' : '';
-        document.getElementById('urlGroup').style.display = isLink ? '' : 'none';
-        if (isLink) catSel.value = 'Links';
-        else if (catSel.value === 'Links') catSel.value = 'Documents';
-      }
-      typeSel.addEventListener('change', syncType);
+      // Link and file are alternatives: filling one clears the other.
+      urlInput.addEventListener('input', () => {
+        if (urlInput.value.trim()) {
+          fileInput.value = '';
+          catSel.value = 'Links';
+        } else if (catSel.value === 'Links') {
+          catSel.value = 'Documents';
+        }
+      });
+      fileInput.addEventListener('change', () => {
+        if (fileInput.files.length) {
+          urlInput.value = '';
+          if (catSel.value === 'Links') catSel.value = 'Documents';
+        }
+      });
 
       document.getElementById('openUploadBtn').addEventListener('click', () => {
-        fillProjects(); syncType(); modal.classList.add('open');
+        fillProjects(); modal.classList.add('open');
       });
       document.getElementById('closeUploadBtn').addEventListener('click', () => modal.classList.remove('open'));
 
@@ -350,8 +365,13 @@
         const toast = window.GroupSync.UI.showToast;
         if (!projectId) { toast('Create or join a project first.'); return; }
 
-        if (typeSel.value === 'LINK') {
-          let url = document.getElementById('resUrl').value.trim();
+        const rawUrl = urlInput.value.trim();
+        const pickedFile = fileInput.files[0];
+        if (!rawUrl && !pickedFile) { toast('Paste a link or choose a file.'); return; }
+        if (rawUrl && pickedFile) { toast('Add either a link or a file, not both.'); return; }
+
+        if (rawUrl) {
+          let url = rawUrl;
           if (!title) { toast('Enter a resource name.'); return; }
           if (!url) { toast('Enter the link address.'); return; }
           if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
@@ -364,8 +384,7 @@
           window.GroupSync.Storage.saveData(data);
           if (window.GroupSync.Storage.lastError) return;
         } else {
-          const file = document.getElementById('resFile').files[0];
-          if (!file) { toast('Choose a file from your computer.'); return; }
+          const file = pickedFile;
           const btn = document.getElementById('uploadSubmitBtn');
           btn.disabled = true; btn.textContent = 'Uploading...';
           try {
@@ -383,13 +402,13 @@
             toast('Cannot reach the server.');
             return;
           } finally {
-            btn.disabled = false; btn.textContent = 'Upload';
+            btn.disabled = false; btn.textContent = 'Add';
           }
         }
         modal.classList.remove('open');
         form.reset();
         renderResources();
-        toast('Resource uploaded successfully!');
+        toast(rawUrl ? 'Link added successfully!' : 'Resource uploaded successfully!');
       });
     });
   </script>

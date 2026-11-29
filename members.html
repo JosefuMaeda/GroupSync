@@ -198,7 +198,6 @@
           : '<option value="">No projects yet</option>';
         const wanted = new URLSearchParams(window.location.search).get('project');
         if (wanted && data.projects.some(p => p.id === wanted)) projSelect.value = wanted;
-        // Opened from the dashboard search? Pre-fill the search text.
         const q = new URLSearchParams(window.location.search).get('q');
         if (q) document.getElementById('memberSearch').value = q;
       })();
@@ -213,7 +212,6 @@
         const data = window.GroupSync.Storage.getData();
         const query = document.getElementById('memberSearch').value.toLowerCase();
         const proj = currentProject(data);
-        // Only an Owner of this project may edit roles
         const me = data.members.find(x => x.id === data.currentUser.id);
         const iAmOwner = !!(me && proj && me.roles && me.roles[proj.id] === 'Owner');
         const filtered = window.GroupSync.Storage.getProjectMembers(data, proj).filter(m =>
@@ -228,8 +226,8 @@
           const completedCount = memberTasks.filter(t => t.status === 'Completed' || t.status === 'Done').length;
           const avatarBg = isOwner ? '#2563EB' : '#DBEAFE';
           const avatarText = isOwner ? '#FFFFFF' : '#1E40AF';
-          // The creator of the project and yourself keep a fixed role
           const canEditRole = iAmOwner && m.id !== data.currentUser.id && proj && proj.createdBy !== m.name;
+          const canRemove = canEditRole;
           const roleCell = canEditRole
             ? `<select class="role-select" data-id="${esc(m.id)}" data-name="${esc(m.name)}" aria-label="Role of ${esc(m.name)}">
                  <option value="Member" ${!isOwner ? 'selected' : ''}>Member</option>
@@ -249,7 +247,7 @@
               <td>${completedCount}</td>
               <td>${m.joined}</td>
               <td>
-                ${!isOwner ? `
+                ${canRemove ? `
                   <button class="remove-btn" title="Remove member" onclick="removeMember('${m.id}', '${m.name.replace(/'/g, "\\'")}')">
                     <i data-lucide="user-minus" style="width:16px; height:16px;"></i>
                   </button>
@@ -276,18 +274,17 @@
           }
           window.GroupSync.Storage.saveData(data);
           renderMembers();
-          window.GroupSync.UI.showToast(`${name} removed from project`);
+          if (!window.GroupSync.Storage.lastError) window.GroupSync.UI.showToast(`${name} removed from project`);
         }
       };
 
-      // Owner picks a new role from the dropdown
       document.getElementById('membersTableBody').addEventListener('change', (e) => {
         const sel = e.target.closest('.role-select');
         if (!sel) return;
         const newRole = sel.value;
         const name = sel.dataset.name;
         if (newRole === 'Owner' && !confirm(`Make ${name} an Owner? Owners can invite members, remove members and change roles.`)) {
-          renderMembers();   // put the dropdown back
+          renderMembers();
           return;
         }
         const data = window.GroupSync.Storage.getData();

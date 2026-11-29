@@ -209,7 +209,7 @@ try {
                 $newRole = ($op['role'] ?? '') === 'Owner' ? 'Owner' : 'Member';
                 $current = my_role($conn, $pid, $target);
                 if (!$current) throw new UserError('That person is not in this project.');
-                if ($current === $newRole) break;   // nothing to change
+                if ($current === $newRole) break;
                 if ($target === $uid) throw new UserError('You cannot change your own role.');
 
                 $proj = q($conn, 'SELECT project_name, created_by FROM projects WHERE project_id = ?', 'i', [$pid]);

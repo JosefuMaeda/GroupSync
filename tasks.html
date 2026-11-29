@@ -263,7 +263,6 @@
       populateDropdowns();
       document.getElementById('newTaskProject').addEventListener('change', fillAssignees);
 
-      // Opened from the dashboard search? Pre-select the project and search text.
       (function applyUrlFilters() {
         const params = new URLSearchParams(window.location.search);
         const data = window.GroupSync.Storage.getData();
