@@ -65,6 +65,19 @@
       justify-content: space-between;
       gap: 12px;
     }
+    .res-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-delete {
+      color: var(--danger-text);
+      border-color: var(--danger-bg);
+    }
+    .btn-delete:hover {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+    }
   </style>
 </head>
 <body>
@@ -150,15 +163,17 @@
       <form id="uploadForm">
         <div class="form-group">
           <label for="resTitle">Resource Name</label>
-          <input type="text" id="resTitle" class="form-control" placeholder="e.g., Usability Test Script" required />
+          <input type="text" id="resTitle" class="form-control" placeholder="e.g., Usability Test Script (optional for files)" />
+        </div>
+        <div class="form-group">
+          <label for="resProject">Project</label>
+          <select id="resProject" class="form-control"></select>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
           <div class="form-group">
-            <label for="resType">File Type</label>
+            <label for="resType">Add</label>
             <select id="resType" class="form-control">
-              <option value="PDF">PDF Document</option>
-              <option value="PNG">PNG Image</option>
-              <option value="XLSX">XLSX Spreadsheet</option>
+              <option value="FILE">File from my computer</option>
               <option value="LINK">External Link</option>
             </select>
           </div>
@@ -171,13 +186,18 @@
             </select>
           </div>
         </div>
-        <div class="form-group">
-          <label for="resUrl">URL or File Note</label>
-          <input type="text" id="resUrl" class="form-control" placeholder="e.g., https://docs.google.com/... or 340 KB" required />
+        <div class="form-group" id="fileGroup">
+          <label for="resFile">Choose File</label>
+          <input type="file" id="resFile" class="form-control" accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar,.7z,.odt,.ods,.odp,.mp3,.mp4" />
+          <div style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;">Up to 25 MB. PDF, images, Word, Excel, PowerPoint, ZIP and more.</div>
+        </div>
+        <div class="form-group" id="urlGroup" style="display:none;">
+          <label for="resUrl">Link (URL)</label>
+          <input type="text" id="resUrl" class="form-control" placeholder="e.g., https://docs.google.com/..." />
         </div>
         <div class="modal-actions">
           <button type="button" class="btn btn-outline" id="closeUploadBtn">Cancel</button>
-          <button type="submit" class="btn btn-primary">Upload</button>
+          <button type="submit" class="btn btn-primary" id="uploadSubmitBtn">Upload</button>
         </div>
       </form>
     </div>
@@ -191,11 +211,21 @@
       window.GroupSync.UI.initShell('resources');
       let activeCat = 'All';
 
+      const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
       function getIconDetails(type) {
         if (type === 'PDF') return { cls: 'type-pdf', icon: 'file-text', pill: '' };
-        if (type === 'PNG') return { cls: 'type-png', icon: 'image', pill: '' };
-        if (type === 'XLSX') return { cls: 'type-xlsx', icon: 'sheet', pill: '<span class="type-pill pill-xlsx">XLSX</span>' };
-        return { cls: 'type-link', icon: 'figma', pill: '<span class="type-pill pill-link">LINK</span>' };
+        if (type === 'PNG' || type === 'JPG' || type === 'JPEG' || type === 'GIF' || type === 'WEBP') return { cls: 'type-png', icon: 'image', pill: '' };
+        if (type === 'XLSX' || type === 'XLS' || type === 'CSV') return { cls: 'type-xlsx', icon: 'sheet', pill: `<span class="type-pill pill-xlsx">${esc(type)}</span>` };
+        if (type === 'LINK') return { cls: 'type-link', icon: 'link', pill: '<span class="type-pill pill-link">LINK</span>' };
+        return { cls: 'type-pdf', icon: 'file', pill: '' };
+      }
+
+      // The person who uploaded a resource, or an Owner of its project, may delete it
+      function canDelete(data, res) {
+        if (res.uploadedBy === data.currentUser.name) return true;
+        const me = data.members.find(m => m.id === data.currentUser.id);
+        return !!(me && me.roles && me.roles[res.projectId] === 'Owner');
       }
 
       function renderResources() {
@@ -208,7 +238,7 @@
           return matchesCat && matchesSearch;
         });
 
-        document.getElementById('resourcesGrid').innerHTML = filtered.map(res => {
+        document.getElementById('resourcesGrid').innerHTML = filtered.length ? filtered.map(res => {
           const info = getIconDetails(res.type);
           const isLink = res.type === 'LINK';
           return `
@@ -216,34 +246,64 @@
               <div class="res-badge-row">
                 <div class="file-icon-box ${info.cls}">
                   <i data-lucide="${info.icon}" style="width:18px; height:18px; margin-bottom:2px;"></i>
-                  <span>${res.type}</span>
+                  <span>${esc(res.type)}</span>
                 </div>
                 ${info.pill}
               </div>
 
               <div class="res-footer">
                 <div>
-                  <h2 style="font-size:1.1rem; font-weight:700;">${res.title}</h2>
-                  <div style="font-size:0.84rem; color:var(--text-muted); margin-top:3px;">${res.meta}</div>
-                  <div style="font-size:0.84rem; color:var(--text-muted); margin-top:2px;">Uploaded by ${res.uploadedBy}</div>
+                  <h2 style="font-size:1.1rem; font-weight:700;">${esc(res.title)}</h2>
+                  <div style="font-size:0.84rem; color:var(--text-muted); margin-top:3px;">${esc(res.meta)}</div>
+                  <div style="font-size:0.84rem; color:var(--text-muted); margin-top:2px;">Uploaded by ${esc(res.uploadedBy)}</div>
                 </div>
-                <button class="btn btn-outline btn-sm" onclick="handleResourceAction('${res.title.replace(/'/g, "\\'")}', ${isLink}, '${res.url}')">
-                  ${isLink ? 'Open Link' : '<i data-lucide="download" style="width:14px; height:14px;"></i> Download'}
-                </button>
+                <div class="res-actions">
+                  <button class="btn btn-outline btn-sm" data-action="${isLink ? 'open' : 'download'}" data-id="${esc(res.id)}">
+                    ${isLink ? 'Open Link' : '<i data-lucide="download" style="width:14px; height:14px;"></i> Download'}
+                  </button>
+                  ${canDelete(data, res) ? `
+                  <button class="btn btn-outline btn-sm btn-delete" data-action="delete" data-id="${esc(res.id)}" title="Delete" aria-label="Delete ${esc(res.title)}">
+                    <i data-lucide="trash-2" style="width:14px; height:14px;"></i> Delete
+                  </button>` : ''}
+                </div>
               </div>
             </article>
           `;
-        }).join('');
+        }).join('') : '<p style="color:var(--text-muted);">No resources yet.</p>';
 
         if (window.lucide) window.lucide.createIcons();
       }
 
-      window.handleResourceAction = function (title, isLink, url) {
-        if (isLink && url && url.startsWith('http')) {
-          window.open(url, '_blank');
+      // Open a link, or really download the uploaded file
+      document.getElementById('resourcesGrid').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const res = window.GroupSync.Storage.getData().resources.find(r => r.id === btn.dataset.id);
+        if (!res) return;
+        if (btn.dataset.action === 'delete') {
+          if (!confirm(`Delete "${res.title}"? This cannot be undone.`)) return;
+          const data = window.GroupSync.Storage.getData();
+          data.resources = data.resources.filter(r => r.id !== res.id);
+          window.GroupSync.Storage.saveData(data);
+          renderResources();
+          if (!window.GroupSync.Storage.lastError) window.GroupSync.UI.showToast(`Deleted "${res.title}"`);
+        } else if (btn.dataset.action === 'open') {
+          if (res.url && /^https?:\/\//i.test(res.url)) {
+            window.open(res.url, '_blank', 'noopener');
+          } else {
+            window.GroupSync.UI.showToast('This link has no valid address.');
+          }
+        } else if (res.hasFile) {
+          window.GroupSync.UI.showToast(`Downloading ${res.title}...`);
+          window.location.href = res.url;      // server sends it as a download
+        } else {
+          window.GroupSync.UI.showToast('This resource has no file attached.');
         }
-        window.GroupSync.UI.showToast(isLink ? `Opening ${title}...` : `Downloading ${title}...`);
-      };
+      });
+
+      // Opened from the dashboard search? Pre-fill the search text.
+      const urlQuery = new URLSearchParams(window.location.search).get('q');
+      if (urlQuery) document.getElementById('resourceSearch').value = urlQuery;
 
       renderResources();
 
@@ -259,29 +319,77 @@
       document.getElementById('resourceSearch').addEventListener('input', renderResources);
 
       const modal = document.getElementById('uploadModal');
-      document.getElementById('openUploadBtn').addEventListener('click', () => modal.classList.add('open'));
+      const typeSel = document.getElementById('resType');
+      const catSel = document.getElementById('resCategory');
+
+      function fillProjects() {
+        const data = window.GroupSync.Storage.getData();
+        document.getElementById('resProject').innerHTML = data.projects.length
+          ? data.projects.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')
+          : '<option value="">No projects yet</option>';
+      }
+      function syncType() {
+        const isLink = typeSel.value === 'LINK';
+        document.getElementById('fileGroup').style.display = isLink ? 'none' : '';
+        document.getElementById('urlGroup').style.display = isLink ? '' : 'none';
+        if (isLink) catSel.value = 'Links';
+        else if (catSel.value === 'Links') catSel.value = 'Documents';
+      }
+      typeSel.addEventListener('change', syncType);
+
+      document.getElementById('openUploadBtn').addEventListener('click', () => {
+        fillProjects(); syncType(); modal.classList.add('open');
+      });
       document.getElementById('closeUploadBtn').addEventListener('click', () => modal.classList.remove('open'));
 
-      document.getElementById('uploadForm').addEventListener('submit', (e) => {
+      document.getElementById('uploadForm').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const data = window.GroupSync.Storage.getData();
-        const type = document.getElementById('resType').value;
-        const note = document.getElementById('resUrl').value;
+        const form = e.target;
+        const projectId = document.getElementById('resProject').value;
+        const title = document.getElementById('resTitle').value.trim();
+        const toast = window.GroupSync.UI.showToast;
+        if (!projectId) { toast('Create or join a project first.'); return; }
 
-        data.resources.push({
-          id: 'res-' + Date.now(),
-          title: document.getElementById('resTitle').value,
-          type: type,
-          meta: `${type} • ${type === 'LINK' ? note.replace(/^https?:\/\//, '') : note}`,
-          category: document.getElementById('resCategory').value,
-          uploadedBy: data.currentUser.name,
-          url: note
-        });
-        window.GroupSync.Storage.saveData(data);
+        if (typeSel.value === 'LINK') {
+          let url = document.getElementById('resUrl').value.trim();
+          if (!title) { toast('Enter a resource name.'); return; }
+          if (!url) { toast('Enter the link address.'); return; }
+          if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+          const data = window.GroupSync.Storage.getData();
+          data.resources.push({
+            id: 'res-' + Date.now(), projectId: projectId, title: title, type: 'LINK',
+            meta: 'LINK • ' + url.replace(/^https?:\/\//, ''), category: 'Links',
+            uploadedBy: data.currentUser.name, url: url
+          });
+          window.GroupSync.Storage.saveData(data);
+          if (window.GroupSync.Storage.lastError) return;
+        } else {
+          const file = document.getElementById('resFile').files[0];
+          if (!file) { toast('Choose a file from your computer.'); return; }
+          const btn = document.getElementById('uploadSubmitBtn');
+          btn.disabled = true; btn.textContent = 'Uploading...';
+          try {
+            const fd = new FormData();
+            fd.append('project_id', projectId);
+            fd.append('title', title);
+            fd.append('category', catSel.value);
+            fd.append('file', file);
+            const res = await fetch('backend/api/upload.php', { method: 'POST', body: fd });
+            let out;
+            try { out = await res.json(); } catch (err) { out = { success: false, message: 'Upload failed (server error ' + res.status + ').' }; }
+            if (!out.success) { toast(out.message || 'Upload failed.'); return; }
+            window.GroupSync.Storage.resetDemoData();   // reload from the server
+          } catch (err) {
+            toast('Cannot reach the server.');
+            return;
+          } finally {
+            btn.disabled = false; btn.textContent = 'Upload';
+          }
+        }
         modal.classList.remove('open');
-        e.target.reset();
+        form.reset();
         renderResources();
-        window.GroupSync.UI.showToast('Resource uploaded successfully!');
+        toast('Resource uploaded successfully!');
       });
     });
   </script>

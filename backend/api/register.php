@@ -1,77 +1,28 @@
 <?php
+require_once __DIR__ . '/bootstrap.php';
 
-require_once "../db.php";
-
-header("Content-Type: application/json");
-
-if ($_SERVER["REQUEST_METHOD"] !== "POST") {
-    echo json_encode([
-        "success" => false,
-        "message" => "Invalid request method."
-    ]);
-    exit;
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    fail('Invalid request method.', 405);
 }
 
-$data = json_decode(file_get_contents("php://input"), true);
+$data = body();
+$name = trim($data['name'] ?? '');
+$email = strtolower(trim($data['email'] ?? ''));
+$password = $data['password'] ?? '';
 
-$name = trim($data["name"] ?? "");
-$email = trim($data["email"] ?? "");
-$password = $data["password"] ?? "";
-
-if (empty($name) || empty($email) || empty($password)) {
-    echo json_encode([
-        "success" => false,
-        "message" => "All fields are required."
-    ]);
-    exit;
+if ($name === '' || $email === '' || $password === '') {
+    fail('All fields are required.');
+}
+if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    fail('Enter a valid email address.');
 }
 
-$check = $conn->prepare(
-    "SELECT user_id FROM users WHERE email = ?"
-);
-
-$check->bind_param("s", $email);
-$check->execute();
-
-$result = $check->get_result();
-
-if ($result->num_rows > 0) {
-    echo json_encode([
-        "success" => false,
-        "message" => "Email is already registered."
-    ]);
-    exit;
+if (q($conn, 'SELECT user_id FROM users WHERE email = ?', 's', [$email])) {
+    fail('Email is already registered.', 409);
 }
 
-$hashedPassword = password_hash($password, PASSWORD_DEFAULT);
+$hash = password_hash($password, PASSWORD_DEFAULT);
+[$newId] = run($conn, "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, 'Member')", 'sss',
+    [mb_substr($name, 0, 100), $email, $hash]);
 
-$stmt = $conn->prepare(
-    "INSERT INTO users (name, email, password, role)
-     VALUES (?, ?, ?, 'Member')"
-);
-
-$stmt->bind_param(
-    "sss",
-    $name,
-    $email,
-    $hashedPassword
-);
-
-if ($stmt->execute()) {
-    echo json_encode([
-        "success" => true,
-        "message" => "Account created successfully.",
-        "user_id" => $stmt->insert_id
-    ]);
-} else {
-    echo json_encode([
-        "success" => false,
-        "message" => "Failed to create account."
-    ]);
-}
-
-$stmt->close();
-$check->close();
-$conn->close();
-
-?>s
+json_out(['success' => true, 'message' => 'Account created successfully.', 'user_id' => $newId]);

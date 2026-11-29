@@ -263,6 +263,15 @@
       populateDropdowns();
       document.getElementById('newTaskProject').addEventListener('change', fillAssignees);
 
+      // Opened from the dashboard search? Pre-select the project and search text.
+      (function applyUrlFilters() {
+        const params = new URLSearchParams(window.location.search);
+        const data = window.GroupSync.Storage.getData();
+        const proj = data.projects.find(p => p.id === params.get('project'));
+        if (proj) document.getElementById('filterProject').value = proj.name;
+        if (params.get('q')) document.getElementById('taskSearch').value = params.get('q');
+      })();
+
       function getStatusBadgeClass(status) {
         if (status === 'In Progress') return 'badge-in-progress';
         if (status === 'Completed' || status === 'Done') return 'badge-completed';
@@ -292,7 +301,7 @@
         const filtered = visiblePool.filter(t => {
           const matchesSearch = t.title.toLowerCase().includes(search) || t.assignee.toLowerCase().includes(search);
           const matchesProj = projVal === 'All' || t.project === projVal;
-          const matchesPrio = prioVal === 'All' || t.priority === prioVal;
+          const matchesPrio = prioVal === 'All' || window.GroupSync.Calculations.effectivePriority(t) === prioVal;
           const matchesStat = statVal === 'All' || t.status === statVal;
           const matchesTab = activeTab === 'All' ||
             t.status === activeTab ||
@@ -302,12 +311,14 @@
 
         document.getElementById('tasksTableBody').innerHTML = !filtered.length
           ? '<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:24px;">No tasks yet.</td></tr>'
-          : filtered.map(task => `
+          : filtered.map(task => {
+          const priority = window.GroupSync.Calculations.effectivePriority(task);
+          return `
           <tr>
             <td><strong>${task.title}</strong></td>
             <td>${task.project}</td>
             <td>${task.assignee}</td>
-            <td><span class="badge badge-${task.priority.toLowerCase()}">${task.priority}</span></td>
+            <td><span class="badge badge-${priority.toLowerCase()}">${priority}</span></td>
             <td>${task.dueDate}</td>
             <td>
               <button class="badge ${getStatusBadgeClass(task.status)}" style="border:none; cursor:pointer;" title="Click to update status" onclick="cycleTaskStatus('${task.id}')">
@@ -320,7 +331,8 @@
               </button>
             </td>
           </tr>
-        `).join('');
+        `;
+        }).join('');
 
         if (window.lucide) window.lucide.createIcons();
       }

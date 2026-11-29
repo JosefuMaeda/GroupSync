@@ -105,6 +105,19 @@ window.GroupSync = window.GroupSync || {};
       });
     });
 
+    // role changes (an owner edits someone's role inside one project)
+    const oldMembers = byId(before.members);
+    after.members.forEach((m) => {
+      const old = oldMembers[m.id];
+      if (isNew(m.id) || !old) return;
+      Object.keys(m.roles || {}).forEach((pid) => {
+        const was = (old.roles || {})[pid];
+        if (!isNew(pid) && was && m.roles[pid] !== was) {
+          ops.push({ op: 'updateRole', projectId: pid, userId: m.id, role: m.roles[pid] });
+        }
+      });
+    });
+
     // tasks
     after.tasks.forEach((t) => {
       if (isNew(t.id)) {

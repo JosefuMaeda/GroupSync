@@ -15,6 +15,9 @@ try {
     $saved = json_decode($me['settings'] ?? '', true);
     $settings = array_merge(default_settings(), is_array($saved) ? $saved : []);
 
+    // Create "due today / tomorrow / overdue" notifications (only if that toggle is ON)
+    generate_deadline_reminders($conn, $uid);
+
     $projectRows = q($conn,
         'SELECT p.*, u.name AS creator
            FROM projects p
@@ -48,7 +51,7 @@ try {
           ORDER BY r.created_at DESC, r.resource_id DESC");
 
     $notifRows = q($conn,
-        'SELECT notification_id, message, created_at FROM notifications WHERE user_id = ? ORDER BY created_at DESC, notification_id DESC LIMIT 20',
+        'SELECT notification_id, title, message, is_read, created_at FROM notifications WHERE user_id = ? ORDER BY created_at DESC, notification_id DESC LIMIT 20',
         'i', [$uid]);
 
     // ---- members (one entry per person, with their role in each project) ----
@@ -133,6 +136,7 @@ try {
     // ---- resources ----
     $resources = [];
     foreach ($resourceRows as $r) {
+        $hasFile = !empty($r['file_path']);
         $resources[] = [
             'id' => (string) $r['resource_id'],
             'projectId' => (string) $r['project_id'],
@@ -141,7 +145,11 @@ try {
             'meta' => $r['meta'] ?? '',
             'category' => $r['category'] ?? '',
             'uploadedBy' => $r['uploader'],
-            'url' => $r['resource_url'] ?? '',
+            // uploaded files point to the download endpoint; links keep their own address
+            'url' => $hasFile ? 'backend/api/download.php?id=' . (int) $r['resource_id'] : ($r['resource_url'] ?? ''),
+            'hasFile' => $hasFile,
+            'fileName' => $r['file_name'] ?? '',
+            'fileSize' => $r['file_size'] !== null ? (int) $r['file_size'] : null,
         ];
     }
 
@@ -150,8 +158,10 @@ try {
     foreach ($notifRows as $n) {
         $notifications[] = [
             'id' => (string) $n['notification_id'],
+            'title' => $n['title'],
             'text' => $n['message'],
             'time' => fmt_date($n['created_at'], 'M j, g:i A'),
+            'read' => (bool) $n['is_read'],
         ];
     }
 
@@ -170,6 +180,7 @@ try {
             'members' => array_values($members),
             'resources' => $resources,
             'notifications' => $notifications,
+            'unreadNotifications' => count(array_filter($notifications, fn($n) => !$n['read'])),
             'settings' => $settings,
         ],
     ]);

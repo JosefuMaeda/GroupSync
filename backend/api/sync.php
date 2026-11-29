@@ -12,16 +12,6 @@ if (!is_array($ops)) {
     fail('Nothing to save.');
 }
 
-function my_role($conn, $pid, $uid) {
-    $r = q($conn, 'SELECT role FROM project_members WHERE project_id = ? AND user_id = ?', 'ii', [$pid, $uid]);
-    return $r ? $r[0]['role'] : null;
-}
-
-function notify($conn, $toUser, $pid, $title, $message) {
-    run($conn, 'INSERT INTO notifications (user_id, project_id, title, message) VALUES (?, ?, ?, ?)', 'iiss',
-        [$toUser, $pid, $title, $message]);
-}
-
 function to_date($s) {
     $s = trim((string) $s);
     if ($s === '') return null;
@@ -42,6 +32,7 @@ $myName = q($conn, 'SELECT name FROM users WHERE user_id = ?', 'i', [$uid])[0]['
 
 try {
     $conn->begin_transaction();
+    $filesToDelete = [];   // physical files are removed only after the DB commit succeeds
 
     foreach ($ops as $op) {
         switch ($op['op'] ?? '') {
@@ -82,45 +73,77 @@ try {
                     'iissss',
                     [$pid, $assignee, $title, priority_of($op['priority'] ?? ''), to_date($op['dueDate'] ?? ''), status_of($op['status'] ?? '')]);
 
+                // Task Assignments toggle -> the person who got the task
                 if ($assignee && $assignee !== $uid) {
-                    notify($conn, $assignee, $pid, 'New task', $myName . ' assigned you "' . $title . '".');
+                    notify($conn, $assignee, $pid, 'New task', $myName . ' assigned you "' . $title . '".', 'taskAssignments');
                 }
+                // Project Updates toggle -> everybody else in the project
+                $skip = [$uid];
+                if ($assignee) $skip[] = $assignee;
+                notify_project($conn, $pid, $skip, 'New task', $myName . ' added the task "' . $title . '".');
                 break;
             }
 
             case 'updateTask': {
                 $id = (int) ($op['id'] ?? 0);
-                $t = q($conn, 'SELECT project_id, task_name, assigned_to FROM tasks WHERE task_id = ?', 'i', [$id]);
+                $t = q($conn, 'SELECT project_id, task_name, assigned_to, status, due_date FROM tasks WHERE task_id = ?', 'i', [$id]);
                 if (!$t || !my_role($conn, (int) $t[0]['project_id'], $uid)) throw new UserError('Task not found.');
                 $pid = (int) $t[0]['project_id'];
+                $taskName = $t[0]['task_name'];
+                $oldAssignee = $t[0]['assigned_to'] !== null ? (int) $t[0]['assigned_to'] : null;
 
                 $sets = [];
                 $types = '';
                 $vals = [];
                 if (isset($op['title'])) {
-                    $sets[] = 'task_name = ?'; $types .= 's'; $vals[] = mb_substr(trim($op['title']), 0, 100);
+                    $newTitle = mb_substr(trim($op['title']), 0, 100);
+                    if ($newTitle === '') throw new UserError('Task title is required.');
+                    $sets[] = 'task_name = ?'; $types .= 's'; $vals[] = $newTitle;
                 }
+                $newStatus = null;
                 if (isset($op['status'])) {
-                    $sets[] = 'status = ?'; $types .= 's'; $vals[] = status_of($op['status']);
+                    $newStatus = status_of($op['status']);
+                    $sets[] = 'status = ?'; $types .= 's'; $vals[] = $newStatus;
                 }
                 if (isset($op['priority'])) {
                     $sets[] = 'priority = ?'; $types .= 's'; $vals[] = priority_of($op['priority']);
                 }
+                $newDue = null;
+                $dueChanged = false;
                 if (array_key_exists('dueDate', $op)) {
-                    $sets[] = 'due_date = ?'; $types .= 's'; $vals[] = to_date($op['dueDate']);
+                    $newDue = to_date($op['dueDate']);
+                    $dueChanged = $newDue !== $t[0]['due_date'];
+                    $sets[] = 'due_date = ?'; $types .= 's'; $vals[] = $newDue;
                 }
+                $assigneeChanged = false;
+                $effectiveAssignee = $oldAssignee;
                 if (array_key_exists('assigneeId', $op)) {
                     $a = !empty($op['assigneeId']) ? (int) $op['assigneeId'] : null;
                     if ($a && !my_role($conn, $pid, $a)) $a = null;
                     $sets[] = 'assigned_to = ?'; $types .= 'i'; $vals[] = $a;
-                    if ($a && $a !== $uid && $a !== (int) $t[0]['assigned_to']) {
-                        notify($conn, $a, $pid, 'New task', $myName . ' assigned you "' . $t[0]['task_name'] . '".');
+                    $assigneeChanged = $a !== $oldAssignee;
+                    $effectiveAssignee = $a;
+                    if ($a && $a !== $uid && $assigneeChanged) {
+                        notify($conn, $a, $pid, 'New task', $myName . ' assigned you "' . $taskName . '".', 'taskAssignments');
                     }
                 }
                 if ($sets) {
                     $types .= 'i';
                     $vals[] = $id;
                     run($conn, 'UPDATE tasks SET ' . implode(', ', $sets) . ', updated_at = NOW() WHERE task_id = ?', $types, $vals);
+                }
+
+                // Project Updates toggle -> status moved (e.g. completed)
+                if ($newStatus !== null && $newStatus !== $t[0]['status']) {
+                    $verb = $newStatus === 'Completed' ? 'completed' : 'moved to ' . $newStatus;
+                    notify_project($conn, $pid, [$uid], $newStatus === 'Completed' ? 'Task completed' : 'Task updated',
+                        $myName . ' ' . $verb . ' "' . $taskName . '".');
+                }
+                // Deadline Reminders toggle -> due date changed on a task that is somebody's
+                if ($dueChanged && !$assigneeChanged && $effectiveAssignee && $effectiveAssignee !== $uid) {
+                    notify($conn, $effectiveAssignee, $pid, 'Deadline changed',
+                        $myName . ' changed the due date of "' . $taskName . '" to ' . ($newDue ? fmt_date($newDue) : 'no date') . '.',
+                        'deadlineReminders');
                 }
                 break;
             }
@@ -149,17 +172,53 @@ try {
                 run($conn, 'INSERT INTO project_members (project_id, user_id, role) VALUES (?, ?, ?)', 'iis', [$pid, $target, $role]);
 
                 $pname = q($conn, 'SELECT project_name FROM projects WHERE project_id = ?', 'i', [$pid])[0]['project_name'];
-                notify($conn, $target, $pid, 'Added to project', $myName . ' added you to ' . $pname . '.');
+                notify($conn, $target, $pid, 'Added to project', $myName . ' added you to ' . $pname . '.', 'projectUpdates');
                 break;
             }
 
             case 'removeMember': {
                 $pid = (int) ($op['projectId'] ?? 0);
                 $target = (int) ($op['userId'] ?? 0);
-                if (my_role($conn, $pid, $uid) !== 'Owner') throw new UserError('Only the project owner can remove members.');
-                if (my_role($conn, $pid, $target) === 'Owner') throw new UserError('The project owner cannot be removed.');
+                $isOwner = my_role($conn, $pid, $uid) === 'Owner';
+                $leavingSelf = $target === $uid && my_role($conn, $pid, $uid) !== null;
+                if (!$isOwner && !$leavingSelf) throw new UserError('Only the project owner can remove members.');
+                if (!my_role($conn, $pid, $target)) break;   // already gone
+
+                // Only the person who created the project is protected. Other owners can be removed.
+                $proj = q($conn, 'SELECT project_name, created_by FROM projects WHERE project_id = ?', 'i', [$pid]);
+                if (!$proj) throw new UserError('Project not found.');
+                if ((int) $proj[0]['created_by'] === $target) throw new UserError('The project owner cannot be removed.');
+
                 run($conn, 'DELETE FROM project_members WHERE project_id = ? AND user_id = ?', 'ii', [$pid, $target]);
                 run($conn, 'UPDATE tasks SET assigned_to = NULL WHERE project_id = ? AND assigned_to = ?', 'ii', [$pid, $target]);
+
+                if ($target !== $uid) {
+                    notify($conn, $target, null, 'Removed from project',
+                        $myName . ' removed you from ' . $proj[0]['project_name'] . '.', 'projectUpdates');
+                } else {
+                    notify_project($conn, $pid, [$uid], 'Member left', $myName . ' left ' . $proj[0]['project_name'] . '.');
+                }
+                break;
+            }
+
+            case 'updateRole': {
+                $pid = (int) ($op['projectId'] ?? 0);
+                $target = (int) ($op['userId'] ?? 0);
+                if (my_role($conn, $pid, $uid) !== 'Owner') throw new UserError('Only the project owner can change roles.');
+
+                $newRole = ($op['role'] ?? '') === 'Owner' ? 'Owner' : 'Member';
+                $current = my_role($conn, $pid, $target);
+                if (!$current) throw new UserError('That person is not in this project.');
+                if ($current === $newRole) break;   // nothing to change
+                if ($target === $uid) throw new UserError('You cannot change your own role.');
+
+                $proj = q($conn, 'SELECT project_name, created_by FROM projects WHERE project_id = ?', 'i', [$pid]);
+                if (!$proj) throw new UserError('Project not found.');
+                if ((int) $proj[0]['created_by'] === $target) throw new UserError('The person who created the project always stays the owner.');
+
+                run($conn, 'UPDATE project_members SET role = ? WHERE project_id = ? AND user_id = ?', 'sii', [$newRole, $pid, $target]);
+                notify($conn, $target, $pid, 'Role changed',
+                    $myName . ' changed your role in ' . $proj[0]['project_name'] . ' to ' . $newRole . '.', 'projectUpdates');
                 break;
             }
 
@@ -170,35 +229,40 @@ try {
                 if ($title === '') throw new UserError('Resource title is required.');
                 $label = mb_substr(strtoupper(trim($op['type'] ?? 'FILE')), 0, 20);
                 $kind = $label === 'LINK' ? 'Link' : 'File';
+                $url = mb_substr(trim($op['url'] ?? ''), 0, 500);
+                // A link without http(s):// cannot be opened, so add it.
+                if ($kind === 'Link' && $url !== '' && !preg_match('#^https?://#i', $url)) {
+                    $url = 'https://' . $url;
+                }
                 run($conn,
                     'INSERT INTO resources (project_id, uploaded_by, resources_name, resource_type, type_label, category, resource_url, meta)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?)', 'iissssss',
                     [$pid, $uid, $title, $kind, $label,
                      mb_substr(trim($op['category'] ?? ''), 0, 40),
-                     mb_substr(trim($op['url'] ?? ''), 0, 500),
+                     $url,
                      mb_substr(trim($op['meta'] ?? ''), 0, 255)]);
+                notify_project($conn, $pid, [$uid], 'New resource', $myName . ' shared "' . $title . '".');
                 break;
             }
 
             case 'deleteResource': {
                 $id = (int) ($op['id'] ?? 0);
-                $r = q($conn, 'SELECT project_id, uploaded_by FROM resources WHERE resource_id = ?', 'i', [$id]);
+                $r = q($conn, 'SELECT project_id, uploaded_by, file_path FROM resources WHERE resource_id = ?', 'i', [$id]);
                 if (!$r) throw new UserError('Resource not found.');
                 $role = my_role($conn, (int) $r[0]['project_id'], $uid);
                 if (!$role || ((int) $r[0]['uploaded_by'] !== $uid && $role !== 'Owner')) throw new UserError('You cannot delete this resource.');
                 run($conn, 'DELETE FROM resources WHERE resource_id = ?', 'i', [$id]);
+                if (!empty($r[0]['file_path'])) $filesToDelete[] = basename($r[0]['file_path']);
                 break;
             }
 
             case 'saveSettings': {
-                $row = q($conn, 'SELECT settings FROM users WHERE user_id = ?', 'i', [$uid])[0];
-                $current = json_decode($row['settings'] ?? '', true);
-                $merged = default_settings();
-                if (is_array($current)) $merged = array_merge($merged, $current);
+                $merged = user_settings($conn, $uid, true);
                 foreach (default_settings() as $key => $_) {
                     if (isset($op['settings'][$key])) $merged[$key] = (bool) $op['settings'][$key];
                 }
                 run($conn, 'UPDATE users SET settings = ? WHERE user_id = ?', 'si', [json_encode($merged), $uid]);
+                user_settings($conn, $uid, true);
                 break;
             }
 
@@ -218,6 +282,11 @@ try {
     }
 
     $conn->commit();
+
+    foreach ($filesToDelete as $f) {
+        $path = upload_dir() . '/' . $f;
+        if ($f !== '' && is_file($path)) @unlink($path);
+    }
     json_out(['success' => true]);
 } catch (UserError $e) {
     $conn->rollback();

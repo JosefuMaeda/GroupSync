@@ -24,11 +24,8 @@ if (!$already) {
     run($conn, "INSERT INTO project_members (project_id, user_id, role) VALUES (?, ?, 'Member')", 'ii', [$pid, $uid]);
 
     $me = q($conn, 'SELECT name FROM users WHERE user_id = ?', 'i', [$uid])[0]['name'];
-    $owners = q($conn, "SELECT user_id FROM project_members WHERE project_id = ? AND role = 'Owner'", 'i', [$pid]);
-    foreach ($owners as $o) {
-        run($conn, 'INSERT INTO notifications (user_id, project_id, title, message) VALUES (?, ?, ?, ?)', 'iiss',
-            [(int) $o['user_id'], $pid, 'New member', $me . ' joined ' . $rows[0]['project_name'] . '.']);
-    }
+    // everyone already in the project hears about it (if their Project Updates toggle is ON)
+    notify_project($conn, $pid, [$uid], 'New member', $me . ' joined ' . $rows[0]['project_name'] . '.');
 }
 
 json_out(['success' => true, 'project' => $rows[0]['project_name']]);
