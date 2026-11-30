@@ -1,6 +1,6 @@
 <?php
 // Shared helpers used by every API file.
-require_once __DIR__ . '/../db.php';   // creates $conn
+require_once __DIR__ . '/../db_online.php';
 
 // Never print PHP warnings into the JSON (they would break the pages); log them instead.
 ini_set('display_errors', '0');
