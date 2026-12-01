@@ -4,9 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GroupSync — Project Details</title>
+<<<<<<< HEAD
   <link rel="stylesheet" href="css/variables.css?v=20261203" />
   <link rel="stylesheet" href="css/layout.css?v=20261203" />
   <link rel="stylesheet" href="css/components.css?v=20261203" />
+=======
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
     .back-link {
@@ -130,6 +136,7 @@
       border-color: var(--primary-blue);
       color: var(--primary-blue);
     }
+<<<<<<< HEAD
   
     /* Activity log */
     .act-filters { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
@@ -143,6 +150,8 @@
     .act-text { flex:1; min-width:0; font-size:0.9rem; line-height:1.45; overflow-wrap:anywhere; }
     .act-time { display:block; margin-top:2px; font-size:0.76rem; color:var(--text-muted); }
     .act-empty { color:var(--text-muted); font-size:0.9rem; padding:8px 0; }
+=======
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
   </style>
 </head>
 <body>
@@ -183,6 +192,7 @@
     </aside>
 
     <div class="main-wrapper">
+<<<<<<< HEAD
       <header class="topbar">
         <div></div>
         <div class="topbar-actions">
@@ -195,6 +205,8 @@
         </div>
       </header>
 
+=======
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
       <main class="page-content">
         <a href="projects.html" class="back-link">
           <i data-lucide="arrow-left" style="width:16px; height:16px;"></i> Back to My Projects
@@ -222,11 +234,19 @@
 
         <!-- Sub-navigation Tabs -->
         <div class="tab-bar">
+<<<<<<< HEAD
           <button class="tab-btn active" id="tabOverview" type="button">Overview</button>
           <a href="tasks.html" class="tab-btn">Tasks</a>
           <a href="members.html" class="tab-btn" id="membersTabLink">Members</a>
           <a href="resources.html" class="tab-btn">Resources</a>
           <button class="tab-btn" id="tabActivity" type="button">Activity</button>
+=======
+          <button class="tab-btn active">Overview</button>
+          <a href="tasks.html" class="tab-btn">Tasks</a>
+          <a href="members.html" class="tab-btn" id="membersTabLink">Members</a>
+          <a href="resources.html" class="tab-btn">Resources</a>
+          <a href="reports.html" class="tab-btn">Activity</a>
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
         </div>
 
         <!-- Two-Column Project Body -->
@@ -256,6 +276,12 @@
           <div>
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
               <h2 style="font-size:1.15rem;">Task Board</h2>
+<<<<<<< HEAD
+=======
+              <button class="btn btn-primary btn-sm" id="openBoardTaskBtn">
+                <i data-lucide="plus" style="width:15px; height:15px;"></i> Add Card
+              </button>
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
             </div>
 
             <div class="kanban-grid">
@@ -282,6 +308,7 @@
             </div>
           </div>
         </section>
+<<<<<<< HEAD
 
         <!-- Activity log of this project -->
         <section id="activityPanel" class="card" style="display:none;">
@@ -296,13 +323,51 @@
           </div>
           <div id="actList"><div class="act-empty">Loading...</div></div>
         </section>
+=======
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
       </main>
     </div>
   </div>
 
+<<<<<<< HEAD
   <script src="js/storage.js?v=20261203"></script>
   <script src="js/calculations.js?v=20261203"></script>
   <script src="js/ui.js?v=20261203"></script>
+=======
+  <!-- Add Board Card Modal -->
+  <div class="modal-backdrop" id="boardTaskModal">
+    <div class="modal-box">
+      <h2 style="margin-bottom: 16px;">Add Task to Board</h2>
+      <form id="boardTaskForm">
+        <div class="form-group">
+          <label for="cardTitle">Task Title</label>
+          <input type="text" id="cardTitle" class="form-control" placeholder="e.g., Peer usability test" required />
+        </div>
+        <div class="form-group">
+          <label for="cardAssignee">Assign To</label>
+          <select id="cardAssignee" class="form-control">
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="cardCol">Column</label>
+          <select id="cardCol" class="form-control">
+            <option value="To Do">To Do</option>
+            <option value="Doing">Doing</option>
+            <option value="Done">Done</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" id="closeBoardTaskBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add Card</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/calculations.js"></script>
+  <script src="js/ui.js"></script>
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       window.GroupSync.UI.initShell('projects');
@@ -329,6 +394,11 @@ const STATUS_BY_COLUMN = { 'To Do': 'Pending', 'Doing': 'In Progress', 'Done': '
           document.getElementById('projCreator').textContent = proj.createdBy || '-';
           document.getElementById('projCreatorAvatar').textContent = (proj.createdBy || '-').trim().charAt(0).toUpperCase();
         }
+<<<<<<< HEAD
+=======
+        document.getElementById('cardAssignee').innerHTML =
+          window.GroupSync.Storage.getProjectMembers(data, proj).map(m => `<option value="${m.name}">${m.name}</option>`).join('');
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
         if (proj) document.getElementById('membersTabLink').href = 'members.html?project=' + proj.id;
       })();
 
@@ -402,6 +472,7 @@ const STATUS_BY_COLUMN = { 'To Do': 'Pending', 'Doing': 'In Progress', 'Done': '
         };
 
       renderBoard();
+<<<<<<< HEAD
     });
   </script>
   <script>
@@ -460,6 +531,35 @@ const STATUS_BY_COLUMN = { 'To Do': 'Pending', 'Doing': 'In Progress', 'Done': '
         draw();
       });
       if (location.hash === '#activity') show('activity');
+=======
+
+      const modal = document.getElementById('boardTaskModal');
+      document.getElementById('openBoardTaskBtn').addEventListener('click', () => modal.classList.add('open'));
+      document.getElementById('closeBoardTaskBtn').addEventListener('click', () => modal.classList.remove('open'));
+
+      document.getElementById('boardTaskForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const data = window.GroupSync.Storage.getData();
+        const proj = getCurrentProject(data);
+        const col = document.getElementById('cardCol').value;
+        data.tasks.unshift({
+          id: 'task-' + Date.now(),
+          title: document.getElementById('cardTitle').value,
+          project: proj ? proj.name : '',
+          assignee: document.getElementById('cardAssignee').value,
+          priority: 'Medium',
+          dueDate: '',
+          status: STATUS_BY_COLUMN[col],
+          boardColumn: col,
+          completedAt: col === 'Done' ? new Date().toISOString() : null
+        });
+        window.GroupSync.Storage.saveData(data);
+        modal.classList.remove('open');
+        e.target.reset();
+        renderBoard();
+        window.GroupSync.UI.showToast('Task card added to board!');
+      });
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
     });
   </script>
 </body>

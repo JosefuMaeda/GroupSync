@@ -56,7 +56,10 @@ try {
                      VALUES (?, ?, ?, ?, 'In Progress', ?, ?)", 'sssssi',
                     [$name, $subtitle, $desc, $deadline, $code, $uid]);
                 run($conn, "INSERT INTO project_members (project_id, user_id, role) VALUES (?, ?, 'Owner')", 'ii', [$pid, $uid]);
+<<<<<<< HEAD
                 log_activity($conn, $pid, $uid, 'project_created', $myName . ' created the project "' . $name . '".');
+=======
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
                 break;
             }
 
@@ -82,14 +85,21 @@ try {
                 $skip = [$uid];
                 if ($assignee) $skip[] = $assignee;
                 notify_project($conn, $pid, $skip, 'New task', $myName . ' added the task "' . $title . '".');
+<<<<<<< HEAD
                 log_activity($conn, $pid, $uid, 'task_created',
                     $myName . ' added the task "' . $title . '"' . ($assignee ? ' and assigned it to ' . name_of($conn, $assignee) : '') . '.', $assignee);
+=======
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
                 break;
             }
 
             case 'updateTask': {
                 $id = (int) ($op['id'] ?? 0);
+<<<<<<< HEAD
                 $t = q($conn, 'SELECT project_id, task_name, assigned_to, status, due_date, priority FROM tasks WHERE task_id = ?', 'i', [$id]);
+=======
+                $t = q($conn, 'SELECT project_id, task_name, assigned_to, status, due_date FROM tasks WHERE task_id = ?', 'i', [$id]);
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
                 if (!$t || !my_role($conn, (int) $t[0]['project_id'], $uid)) throw new UserError('Task not found.');
                 $pid = (int) $t[0]['project_id'];
                 $taskName = $t[0]['task_name'];
@@ -148,6 +158,7 @@ try {
                         $myName . ' changed the due date of "' . $taskName . '" to ' . ($newDue ? fmt_date($newDue) : 'no date') . '.',
                         'deadlineReminders');
                 }
+<<<<<<< HEAD
 
                 // ---- activity log ----
                 if (isset($newTitle) && $newTitle !== $taskName) {
@@ -174,15 +185,23 @@ try {
                     log_activity($conn, $pid, $uid, 'task_updated',
                         $myName . ' changed the priority of "' . $taskName . '" to ' . priority_of($op['priority']) . '.');
                 }
+=======
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
                 break;
             }
 
             case 'deleteTask': {
                 $id = (int) ($op['id'] ?? 0);
+<<<<<<< HEAD
                 $t = q($conn, 'SELECT project_id, task_name FROM tasks WHERE task_id = ?', 'i', [$id]);
                 if (!$t || !my_role($conn, (int) $t[0]['project_id'], $uid)) throw new UserError('Task not found.');
                 run($conn, 'DELETE FROM tasks WHERE task_id = ?', 'i', [$id]);
                 log_activity($conn, (int) $t[0]['project_id'], $uid, 'task_deleted', $myName . ' deleted the task "' . $t[0]['task_name'] . '".');
+=======
+                $t = q($conn, 'SELECT project_id FROM tasks WHERE task_id = ?', 'i', [$id]);
+                if (!$t || !my_role($conn, (int) $t[0]['project_id'], $uid)) throw new UserError('Task not found.');
+                run($conn, 'DELETE FROM tasks WHERE task_id = ?', 'i', [$id]);
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
                 break;
             }
 
@@ -193,11 +212,16 @@ try {
                 $email = strtolower(trim($op['email'] ?? ''));
                 if (!filter_var($email, FILTER_VALIDATE_EMAIL)) throw new UserError('Enter a valid email address.');
 
+<<<<<<< HEAD
                 $u = q($conn, 'SELECT user_id, name FROM users WHERE email = ?', 's', [$email]);
+=======
+                $u = q($conn, 'SELECT user_id FROM users WHERE email = ?', 's', [$email]);
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
                 if (!$u) throw new UserError('No GroupSync account uses that email yet. Ask them to create an account first, or share the project group code.');
                 $target = (int) $u[0]['user_id'];
                 if (my_role($conn, $pid, $target)) throw new UserError('That person is already in this project.');
 
+<<<<<<< HEAD
                 // An invitation can be resent 30 seconds after the last one. The old pending one is replaced.
                 $pending = q($conn, "SELECT TIMESTAMPDIFF(SECOND, created_at, NOW()) AS age FROM project_invitations WHERE project_id = ? AND invited_user_id = ? AND status = 'Pending'", 'ii', [$pid, $target]);
                 foreach ($pending as $pi) {
@@ -218,6 +242,13 @@ try {
                 notify($conn, $target, $pid, 'Project invitation', $myName . ' invited you to join ' . $pname . '. Accept or decline it from the bell icon.');
                 log_activity($conn, $pid, $uid, 'invite_sent',
                     $myName . ' invited ' . $u[0]['name'] . ' (' . $email . ') to join as ' . $role . '.', $target);
+=======
+                $role = ($op['role'] ?? '') === 'Owner' ? 'Owner' : 'Member';
+                run($conn, 'INSERT INTO project_members (project_id, user_id, role) VALUES (?, ?, ?)', 'iis', [$pid, $target, $role]);
+
+                $pname = q($conn, 'SELECT project_name FROM projects WHERE project_id = ?', 'i', [$pid])[0]['project_name'];
+                notify($conn, $target, $pid, 'Added to project', $myName . ' added you to ' . $pname . '.', 'projectUpdates');
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
                 break;
             }
 
@@ -236,11 +267,14 @@ try {
 
                 run($conn, 'DELETE FROM project_members WHERE project_id = ? AND user_id = ?', 'ii', [$pid, $target]);
                 run($conn, 'UPDATE tasks SET assigned_to = NULL WHERE project_id = ? AND assigned_to = ?', 'ii', [$pid, $target]);
+<<<<<<< HEAD
                 if ($target === $uid) {
                     log_activity($conn, $pid, $uid, 'member_left', $myName . ' left the project.');
                 } else {
                     log_activity($conn, $pid, $uid, 'member_removed', $myName . ' removed ' . name_of($conn, $target) . ' from the project.', $target);
                 }
+=======
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
 
                 if ($target !== $uid) {
                     notify($conn, $target, null, 'Removed from project',
@@ -269,8 +303,11 @@ try {
                 run($conn, 'UPDATE project_members SET role = ? WHERE project_id = ? AND user_id = ?', 'sii', [$newRole, $pid, $target]);
                 notify($conn, $target, $pid, 'Role changed',
                     $myName . ' changed your role in ' . $proj[0]['project_name'] . ' to ' . $newRole . '.', 'projectUpdates');
+<<<<<<< HEAD
                 log_activity($conn, $pid, $uid, 'role_changed',
                     $myName . ' changed ' . name_of($conn, $target) . '\'s role from ' . $current . ' to ' . $newRole . '.', $target);
+=======
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
                 break;
             }
 
@@ -294,18 +331,28 @@ try {
                      $url,
                      mb_substr(trim($op['meta'] ?? ''), 0, 255)]);
                 notify_project($conn, $pid, [$uid], 'New resource', $myName . ' shared "' . $title . '".');
+<<<<<<< HEAD
                 log_activity($conn, $pid, $uid, 'resource_added', $myName . ' shared the ' . strtolower($kind) . ' "' . $title . '".');
+=======
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
                 break;
             }
 
             case 'deleteResource': {
                 $id = (int) ($op['id'] ?? 0);
+<<<<<<< HEAD
                 $r = q($conn, 'SELECT project_id, uploaded_by, file_path, resources_name FROM resources WHERE resource_id = ?', 'i', [$id]);
+=======
+                $r = q($conn, 'SELECT project_id, uploaded_by, file_path FROM resources WHERE resource_id = ?', 'i', [$id]);
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
                 if (!$r) throw new UserError('Resource not found.');
                 $role = my_role($conn, (int) $r[0]['project_id'], $uid);
                 if (!$role || ((int) $r[0]['uploaded_by'] !== $uid && $role !== 'Owner')) throw new UserError('You cannot delete this resource.');
                 run($conn, 'DELETE FROM resources WHERE resource_id = ?', 'i', [$id]);
+<<<<<<< HEAD
                 log_activity($conn, (int) $r[0]['project_id'], $uid, 'resource_deleted', $myName . ' deleted the resource "' . $r[0]['resources_name'] . '".');
+=======
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
                 if (!empty($r[0]['file_path'])) $filesToDelete[] = basename($r[0]['file_path']);
                 break;
             }

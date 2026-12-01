@@ -89,7 +89,10 @@ try {
 
     $me = q($conn, 'SELECT name FROM users WHERE user_id = ?', 'i', [$uid])[0]['name'];
     notify_project($conn, $pid, [$uid], 'New resource', $me . ' shared "' . $title . '".');
+<<<<<<< HEAD
     log_activity($conn, $pid, $uid, 'resource_added', $me . ' uploaded the file "' . $title . '".');
+=======
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
 } catch (Throwable $e) {
     @unlink($dest);
     fail('Server error: ' . $e->getMessage(), 500);

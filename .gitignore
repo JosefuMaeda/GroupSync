@@ -4,4 +4,7 @@
 /backend/db.php
 /backend/uploads/*
 !/backend/uploads/.htaccess
+<<<<<<< HEAD
 /backend/db_online.php
+=======
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d

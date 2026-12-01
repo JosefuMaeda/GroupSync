@@ -26,7 +26,10 @@ if (!$already) {
     $me = q($conn, 'SELECT name FROM users WHERE user_id = ?', 'i', [$uid])[0]['name'];
     // everyone already in the project hears about it (if their Project Updates toggle is ON)
     notify_project($conn, $pid, [$uid], 'New member', $me . ' joined ' . $rows[0]['project_name'] . '.');
+<<<<<<< HEAD
     log_activity($conn, $pid, $uid, 'member_joined', $me . ' joined the project with the group code.');
+=======
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
 }
 
 json_out(['success' => true, 'project' => $rows[0]['project_name']]);

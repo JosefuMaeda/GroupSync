@@ -101,6 +101,7 @@ function default_settings() {
 // ---------------------------------------------------------------------------
 function ensure_schema($conn) {
     static $done = false;
+<<<<<<< HEAD
     if ($done) return;
     $done = true;
 
@@ -142,6 +143,10 @@ function ensure_schema($conn) {
     }
 
     // Columns that store uploaded files.
+=======
+    if ($done || (isset($_SESSION['schema_v']) && $_SESSION['schema_v'] >= 2)) return;
+    $done = true;
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
     try {
         $have = array_column(q($conn, 'SHOW COLUMNS FROM resources'), 'Field');
         $need = [
@@ -155,6 +160,10 @@ function ensure_schema($conn) {
                 $conn->query("ALTER TABLE resources ADD COLUMN $col $def");
             }
         }
+<<<<<<< HEAD
+=======
+        $_SESSION['schema_v'] = 2;
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
     } catch (Throwable $e) {
         error_log('GroupSync ensure_schema: ' . $e->getMessage());
     }
@@ -169,6 +178,7 @@ function my_role($conn, $pid, $uid) {
     return $r ? $r[0]['role'] : null;
 }
 
+<<<<<<< HEAD
 // Name of a user (for log sentences).
 function name_of($conn, $uid) {
     $r = q($conn, 'SELECT name FROM users WHERE user_id = ?', 'i', [(int) $uid]);
@@ -187,6 +197,8 @@ function log_activity($conn, $pid, $actor, $action, $message, $target = null) {
     }
 }
 
+=======
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
 function user_settings($conn, $uid, $fresh = false) {
     static $cache = [];
     $uid = (int) $uid;

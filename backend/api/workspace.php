@@ -133,6 +133,7 @@ try {
         ];
     }
 
+<<<<<<< HEAD
     // ---- invitations ----
     $invitations = [];
     try {
@@ -173,6 +174,8 @@ try {
         }
     }
 
+=======
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
     // ---- resources ----
     $resources = [];
     foreach ($resourceRows as $r) {
@@ -219,11 +222,16 @@ try {
             'tasks' => $tasks,
             'members' => array_values($members),
             'resources' => $resources,
+<<<<<<< HEAD
             // the bell only shows invitations now, so no activity notifications are sent to the page
             'notifications' => [],
             'invitations' => $invitations,
             'sentInvites' => $sentInvites,
             'unreadNotifications' => 0,
+=======
+            'notifications' => $notifications,
+            'unreadNotifications' => count(array_filter($notifications, fn($n) => !$n['read'])),
+>>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
             'settings' => $settings,
         ],
     ]);
