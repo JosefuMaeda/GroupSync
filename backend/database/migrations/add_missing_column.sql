@@ -1,0 +1,15 @@
+ALTER TABLE users
+ADD COLUMN color VARCHAR(7) NOT NULL DEFAULT '#2563EB';
+
+ALTER TABLE projects
+ADD COLUMN group_code VARCHAR(12) NULL;
+
+UPDATE projects
+SET group_code = CONCAT('GS', LPAD(project_id, 10, '0'))
+WHERE group_code IS NULL;
+
+ALTER TABLE projects
+MODIFY COLUMN group_code VARCHAR(12) NOT NULL;
+
+ALTER TABLE projects
+ADD UNIQUE KEY group_code (group_code);
