@@ -1,0 +1,7 @@
+.env
+*.log
+.vs/
+/backend/db.php
+/backend/uploads/*
+!/backend/uploads/.htaccess
+/backend/db_online.php
