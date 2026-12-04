@@ -95,10 +95,9 @@ The schema lives in `database/groupsync_full.sql` and includes these tables: `us
 
 | Name | Role |
 | ---- | ---- |
-| Frances Iroll M. Fabellar | _Frontend / Backend / Database (edit this)_ |
-| Josefu Maeda | _Frontend / Backend / Database (edit this)_ |
-| Christian Paolo M. Buenavisa | _Frontend / Backend / Database (edit this)_ |
-
+| Josefu Maeda | Frontend |
+| Christian Paolo M. Buenavisa | Database |
+| Frances Iroll M. Fabellar | Backend |
 ## Notes
 
 - `backend/db.php` and `backend/uploads/*` are listed in `.gitignore`, so database credentials and uploaded files are not committed.
