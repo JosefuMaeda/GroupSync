@@ -8,17 +8,11 @@ const tabRegister =
 const tabLogin =
   document.getElementById("tabLogin");
 
-const tabJoin =
-  document.getElementById("tabJoin");
-
 const registerForm =
   document.getElementById("registerForm");
 
 const loginForm =
   document.getElementById("loginForm");
-
-const joinForm =
-  document.getElementById("joinForm");
 
 const registerError =
   document.getElementById("registerError");
@@ -28,9 +22,6 @@ const registerSuccess =
 
 const loginError =
   document.getElementById("loginError");
-
-const codeError =
-  document.getElementById("codeError");
 
 const registerButton =
   document.getElementById("registerButton");
@@ -43,18 +34,15 @@ function hideMessages() {
   registerError.style.display = "none";
   registerSuccess.style.display = "none";
   loginError.style.display = "none";
-  codeError.style.display = "none";
 }
 
 // Show Create Account form
 tabRegister.addEventListener("click", () => {
   tabRegister.classList.add("active");
   tabLogin.classList.remove("active");
-  tabJoin.classList.remove("active");
 
   registerForm.style.display = "block";
   loginForm.style.display = "none";
-  joinForm.style.display = "none";
 
   hideMessages();
 });
@@ -63,24 +51,9 @@ tabRegister.addEventListener("click", () => {
 tabLogin.addEventListener("click", () => {
   tabLogin.classList.add("active");
   tabRegister.classList.remove("active");
-  tabJoin.classList.remove("active");
 
   registerForm.style.display = "none";
   loginForm.style.display = "block";
-  joinForm.style.display = "none";
-
-  hideMessages();
-});
-
-// Show Join with Code form
-tabJoin.addEventListener("click", () => {
-  tabJoin.classList.add("active");
-  tabRegister.classList.remove("active");
-  tabLogin.classList.remove("active");
-
-  registerForm.style.display = "none";
-  loginForm.style.display = "none";
-  joinForm.style.display = "block";
 
   hideMessages();
 });
@@ -258,31 +231,3 @@ loginForm.addEventListener("submit", async (e) => {
   loginButton.textContent = "Enter Workspace";
 });
 
-// Join with Code
-joinForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-
-  const code = document.getElementById("groupCodeInput").value.trim();
-  codeError.style.display = "none";
-
-  try {
-    const response = await fetch("backend/api/join.php", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code: code })
-    });
-    const data = await response.json();
-
-    if (data.success) {
-      window.location.href = "dashboard.html";
-      return;
-    }
-    codeError.textContent = response.status === 401
-      ? "Sign in (or create an account) first, then enter the group code."
-      : (data.message || "That group code was not found.");
-    codeError.style.display = "block";
-  } catch (error) {
-    codeError.textContent = "Unable to connect to the server. Make sure Apache and MySQL are running.";
-    codeError.style.display = "block";
-  }
-});

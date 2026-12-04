@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -65,7 +64,7 @@
 
     .auth-tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       background: #F1F5F9;
       padding: 4px;
       border-radius: 10px;
@@ -168,13 +167,6 @@
         id="tabLogin"
         type="button">
         Sign In
-      </button>
-
-      <button
-        class="auth-tab"
-        id="tabJoin"
-        type="button">
-        Join Code
       </button>
 
     </div>
@@ -344,8 +336,7 @@
       <!-- Sample account hint -->
 
       <p style="font-size:0.82rem; color:#64748b; margin:0 0 12px;">
-        New here? Open <strong>Create Account</strong> first.<br />
-        Teammates can use <strong>Join with Code</strong> after signing in.
+        New here? Open <strong>Create Account</strong> first.
       </p>
 
 
@@ -366,77 +357,6 @@
         style="width: 100%; margin-top: 6px;">
 
         Enter Workspace
-
-      </button>
-
-    </form>
-
-
-    <!-- ================================================= -->
-    <!-- JOIN WITH CODE FORM                               -->
-    <!-- ================================================= -->
-
-    <form
-      id="joinForm"
-      style="display: none;">
-
-      <!-- Name -->
-
-      <div class="form-group">
-
-        <label for="joinName">
-          Your Name
-        </label>
-
-        <input
-          type="text"
-          id="joinName"
-          class="form-control"
-          placeholder="e.g., John D."
-          required
-        />
-
-      </div>
-
-
-      <!-- Group Code -->
-
-      <div class="form-group">
-
-        <label for="groupCodeInput">
-          Group Invite Code
-        </label>
-
-        <input
-          type="text"
-          id="groupCodeInput"
-          class="form-control"
-          placeholder="Try: GS-3103"
-          required
-        />
-
-      </div>
-
-
-      <!-- Code Error -->
-
-      <div
-        class="error-msg"
-        id="codeError">
-
-        Invalid group code. Try <strong>GS-3103</strong>.
-
-      </div>
-
-
-      <!-- Join Button -->
-
-      <button
-        type="submit"
-        class="btn btn-primary"
-        style="width: 100%; margin-top: 6px;">
-
-        Join Project Group
 
       </button>
 
@@ -465,18 +385,12 @@
     const tabLogin =
       document.getElementById("tabLogin");
 
-    const tabJoin =
-      document.getElementById("tabJoin");
-
 
     const registerForm =
       document.getElementById("registerForm");
 
     const loginForm =
       document.getElementById("loginForm");
-
-    const joinForm =
-      document.getElementById("joinForm");
 
 
     const registerError =
@@ -487,9 +401,6 @@
 
     const loginError =
       document.getElementById("loginError");
-
-    const codeError =
-      document.getElementById("codeError");
 
 
     const registerButton =
@@ -508,7 +419,6 @@
       registerError.style.display = "none";
       registerSuccess.style.display = "none";
       loginError.style.display = "none";
-      codeError.style.display = "none";
 
     }
 
@@ -521,11 +431,9 @@
 
       tabRegister.classList.add("active");
       tabLogin.classList.remove("active");
-      tabJoin.classList.remove("active");
 
       registerForm.style.display = "block";
       loginForm.style.display = "none";
-      joinForm.style.display = "none";
 
       hideMessages();
 
@@ -540,30 +448,9 @@
 
       tabLogin.classList.add("active");
       tabRegister.classList.remove("active");
-      tabJoin.classList.remove("active");
 
       registerForm.style.display = "none";
       loginForm.style.display = "block";
-      joinForm.style.display = "none";
-
-      hideMessages();
-
-    });
-
-
-    // =================================================
-    // SHOW JOIN
-    // =================================================
-
-    tabJoin.addEventListener("click", () => {
-
-      tabJoin.classList.add("active");
-      tabRegister.classList.remove("active");
-      tabLogin.classList.remove("active");
-
-      registerForm.style.display = "none";
-      loginForm.style.display = "none";
-      joinForm.style.display = "block";
 
       hideMessages();
 
@@ -821,48 +708,7 @@
 
     });
 
-
-    // =================================================
-    // JOIN WITH CODE
-    // =================================================
-
-    joinForm.addEventListener("submit", async (e) => {
-
-      e.preventDefault();
-
-      const code = document.getElementById("groupCodeInput").value.trim();
-
-      codeError.style.display = "none";
-
-      try {
-        const response = await fetch("backend/api/join.php", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code: code })
-        });
-
-        const data = await response.json();
-
-        if (data.success) {
-          window.location.href = "dashboard.html";
-          return;
-        }
-
-        codeError.textContent = response.status === 401
-          ? "Sign in (or create an account) first, then enter the group code."
-          : (data.message || "That group code was not found.");
-        codeError.style.display = "block";
-
-      } catch (error) {
-        codeError.textContent =
-          "Unable to connect to the server. Make sure Apache and MySQL are running.";
-        codeError.style.display = "block";
-      }
-
-    });
-
   </script>
 
 </body>
 </html>
-```
