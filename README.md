@@ -2,6 +2,8 @@
 
 <p align="center"><b>Plan Together. Work Together. Achieve Together.</b></p>
 
+## 📋 Overview
+
 GroupSync is a web-based project management platform designed to help students organize group projects, coordinate tasks, share resources, and monitor team progress in one centralized workspace.
 
 Built with collaboration and accountability in mind, GroupSync helps student teams stay organized, manage deadlines, and keep track of individual contributions throughout the project lifecycle.
