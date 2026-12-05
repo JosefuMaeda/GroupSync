@@ -122,29 +122,67 @@ window.GroupSync = window.GroupSync || {};
       avatarEl.textContent = data.currentUser.initials;
     }
 
-    // Bell = project invitations only (Accept / Decline)
+    // Bell = invitations (Accept / Decline) + notifications
     const bellBtn = document.getElementById('notifBellBtn');
     const dropdown = document.getElementById('notifDropdown');
     if (bellBtn && dropdown) {
       const invites = data.invitations || [];
-      dropdown.innerHTML = `
-        <div style="font-weight:700; margin-bottom:8px; font-size:0.95rem;">Invitations</div>
-        ${invites.length
-          ? invites.map(inviteCard).join('')
-          : '<div style="font-size:0.85rem; color:var(--text-muted);">No invitations right now.</div>'}
-      `;
-
-      // red dot only while an invitation is waiting for an answer
       const dot = bellBtn.querySelector('.notif-dot');
-      if (dot && !invites.length) dot.style.display = 'none';
+      let notifs = [];
+
+      const notifCard = (n) => `
+        <div style="padding:10px 12px; border:1px solid var(--border-color); border-radius:10px; margin-bottom:8px; background:var(--card-bg); ${n.isRead ? 'opacity:0.65;' : ''}">
+          <div style="font-size:0.85rem; font-weight:700;">${escHtml(n.title)}</div>
+          <div style="font-size:0.85rem; line-height:1.4; margin-top:2px;">${escHtml(n.message)}</div>
+          <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">${escHtml(new Date(n.createdAt).toLocaleString())}</div>
+        </div>`;
+
+      function drawBell() {
+        const unread = notifs.filter(n => !n.isRead).length;
+        dropdown.innerHTML = `
+          <div style="font-weight:700; margin-bottom:8px; font-size:0.95rem;">Invitations</div>
+          ${invites.length
+            ? invites.map(inviteCard).join('')
+            : '<div style="font-size:0.85rem; color:var(--text-muted);">No invitations right now.</div>'}
+          <div style="display:flex; justify-content:space-between; align-items:center; margin:14px 0 8px;">
+            <div style="font-weight:700; font-size:0.95rem;">Notifications</div>
+            ${notifs.length ? `<span style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-outline btn-sm" data-notif-action="read">Mark all read</button>
+              <button type="button" class="btn btn-outline btn-sm" data-notif-action="clear">Clear</button></span>` : ''}
+          </div>
+          ${notifs.length
+            ? notifs.map(notifCard).join('')
+            : '<div style="font-size:0.85rem; color:var(--text-muted);">No notifications.</div>'}`;
+        // red dot while something is waiting
+        if (dot) dot.style.display = (invites.length || unread) ? '' : 'none';
+      }
+
+      async function loadNotifs() {
+        try {
+          const { data: list } = await window.GroupSync.sb.rpc('get_my_notifications');
+          notifs = Array.isArray(list) ? list : [];
+        } catch (e) { notifs = []; }
+        drawBell();
+      }
+      drawBell();
+      loadNotifs();
 
       bellBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         document.querySelectorAll('.avatar-menu.open').forEach(m => m.classList.remove('open'));
         dropdown.classList.toggle('open');
+        if (dropdown.classList.contains('open')) loadNotifs();
       });
 
-      dropdown.addEventListener('click', (e) => e.stopPropagation());
+      dropdown.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const b = e.target.closest('[data-notif-action]');
+        if (!b) return;
+        const sb = window.GroupSync.sb;
+        if (b.dataset.notifAction === 'read') await sb.rpc('mark_notifications_read');
+        else await sb.rpc('clear_notifications');
+        loadNotifs();
+      });
       document.addEventListener('click', () => dropdown.classList.remove('open'));
     }
 
