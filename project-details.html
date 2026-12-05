@@ -309,7 +309,7 @@
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
       if (!(await window.GroupSync.Storage.init())) return;
-      window.GroupSync.UI.initShell('dashboard');
+      window.GroupSync.UI.initShell('mprojects');
 
       const COLUMN_BY_STATUS = { 'Pending': 'To Do', 'In Progress': 'Doing', 'Completed': 'Done', 'Done': 'Done' };
 const STATUS_BY_COLUMN = { 'To Do': 'Pending', 'Doing': 'In Progress', 'Done': 'Completed' };

@@ -266,8 +266,8 @@
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
       if (!(await window.GroupSync.Storage.init())) return;
-      window.GroupSync.UI.initShell('dashboard');
-      
+      window.GroupSync.UI.initShell('reports');
+
       const COLORS = ['#2563EB', '#F43F5E', '#F59E0B', '#10B981', '#8B5CF6', '#0EA5E9'];
       const CIRC = 351.86; // circumference of the donut ring (2 * PI * 56)
       const esc = (t) => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

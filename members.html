@@ -194,7 +194,7 @@
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
       if (!(await window.GroupSync.Storage.init())) return;
-      window.GroupSync.UI.initShell('dashboard');
+      window.GroupSync.UI.initShell('members');
 
       const projSelect = document.getElementById('memberProject');
       (function fillProjectSelect() {

@@ -261,7 +261,7 @@
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
       if (!(await window.GroupSync.Storage.init())) return;
-      window.GroupSync.UI.initShell('dashboard');
+      window.GroupSync.UI.initShell('settings');
 
       const data = window.GroupSync.Storage.getData();
       document.getElementById('profileAvatar').textContent = data.currentUser.initials;
