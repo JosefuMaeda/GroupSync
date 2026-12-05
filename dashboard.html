@@ -325,7 +325,10 @@
         </div>
         <div class="form-group">
           <label for="projDeadline">Target Deadline</label>
-          <input type="text" id="projDeadline" class="form-control" placeholder="e.g., Dec 15, 2026" required />
+          <input type="date" id="projDeadline" class="form-control" required />
+          <small id="projDeadlineError" style="color: #DC2626; display: none;">
+            Please select a valid project deadline.
+          </small>
         </div>
         <div class="modal-actions">
           <button type="button" class="btn btn-outline" id="closeCreateProjBtn">Cancel</button>
@@ -484,29 +487,47 @@
       document.getElementById('openCreateProjBtn').addEventListener('click', () => modal.classList.add('open'));
       document.getElementById('closeCreateProjBtn').addEventListener('click', () => modal.classList.remove('open'));
 
-      document.getElementById('createProjForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const data = window.GroupSync.Storage.getData();
-        data.projects.push({
-          id: 'proj-' + Date.now(),
-          name: document.getElementById('projName').value,
-          subtitle: document.getElementById('projSub').value,
-          description: 'New student group project workspace.',
-          deadline: document.getElementById('projDeadline').value,
-          memberIds: [window.GroupSync.Storage.currentMemberId(data)].filter(Boolean),
-          membersCount: 1,
-          progress: 0,
-          status: 'In Progress',
-          color: '#2563EB',
-          icon: 'folder',
-          createdBy: data.currentUser.name,
-          groupCode: 'GS-' + Math.floor(1000 + Math.random() * 9000)
-        });
-        window.GroupSync.Storage.saveData(data);
-        modal.classList.remove('open');
-        e.target.reset();
-        renderDashboard();
-        window.GroupSync.UI.showToast('Project created successfully!');
+      document.getElementById('createProjForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const deadlineInput = document.getElementById('projDeadline');
+      const deadlineError = document.getElementById('projDeadlineError');
+
+      if (!deadlineInput.value || !deadlineInput.checkValidity()) {
+        deadlineError.style.display = 'block';
+        deadlineInput.style.borderColor = '#DC2626';
+        deadlineInput.focus();
+        return;
+      }
+
+      deadlineError.style.display = 'none';
+      deadlineInput.style.borderColor = '';
+
+      const data = window.GroupSync.Storage.getData();
+      data.projects.push({
+        id: 'proj-' + Date.now(),
+        name: document.getElementById('projName').value,
+        subtitle: document.getElementById('projSub').value,
+        description: 'New student group project workspace.',
+        deadline: deadlineInput.value,
+        memberIds: [window.GroupSync.Storage.currentMemberId(data)].filter(Boolean),
+        membersCount: 1,
+        progress: 0,
+        status: 'In Progress',
+        color: '#2563EB',
+        icon: 'folder',
+        createdBy: data.currentUser.name,
+        groupCode: 'GS-' + Math.floor(1000 + Math.random() * 9000)
+      });
+
+      const saved = await window.GroupSync.Storage.saveData(data);
+      renderDashboard();
+
+      if (!saved) return;
+
+      modal.classList.remove('open');
+      e.target.reset();
+      window.GroupSync.UI.showToast('Project created successfully!');
       });
     });
   </script>

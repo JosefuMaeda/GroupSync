@@ -219,7 +219,10 @@
           </div>
           <div class="form-group">
             <label for="newTaskDue">Due Date</label>
-            <input type="text" id="newTaskDue" class="form-control" placeholder="e.g., Nov 28" required />
+            <input type="date" id="newTaskDue" class="form-control" required />
+              <small id="dueDateError" style="color: #DC2626; display: none;">
+                Please select a valid due date.
+              </small>
           </div>
         </div>
         <div class="modal-actions">
@@ -354,13 +357,27 @@
         }
       };
 
-      window.deleteTask = function (id, title) {
-        if (confirm(`Are you sure you want to delete "${title}"?`)) {
+      const pendingTaskDeletes = new Set();
+
+      window.deleteTask = async function (id, title) {
+        // Prevent a second delete request while the first one is still saving.
+        if (pendingTaskDeletes.has(id)) return;
+        if (!confirm(`Are you sure you want to delete "${title}"?`)) return;
+
+        pendingTaskDeletes.add(id);
+        try {
           const data = window.GroupSync.Storage.getData();
           data.tasks = data.tasks.filter(t => t.id !== id);
-          window.GroupSync.Storage.saveData(data);
+
+          // Wait for the server response before showing the final result.
+          const saved = await window.GroupSync.Storage.saveData(data);
           renderTasks();
-          window.GroupSync.UI.showToast(`Deleted "${title}"`);
+
+          if (saved) {
+            window.GroupSync.UI.showToast(`Deleted "${title}"`);
+          }
+        } finally {
+          pendingTaskDeletes.delete(id);
         }
       };
 
@@ -384,8 +401,22 @@
       document.getElementById('openAddTaskBtn').addEventListener('click', () => modal.classList.add('open'));
       document.getElementById('closeAddTaskBtn').addEventListener('click', () => modal.classList.remove('open'));
 
-      document.getElementById('addTaskForm').addEventListener('submit', (e) => {
+      document.getElementById('addTaskForm').addEventListener('submit', async (e) => {
         e.preventDefault();
+
+        const dueDateInput = document.getElementById('newTaskDue');
+        const dueDateError = document.getElementById('dueDateError');
+
+        if (!dueDateInput.value || !dueDateInput.checkValidity()) {
+          dueDateError.style.display = 'block';
+          dueDateInput.style.borderColor = '#DC2626';
+          dueDateInput.focus();
+          return;
+        }
+
+        dueDateError.style.display = 'none';
+        dueDateInput.style.borderColor = '';
+
         const data = window.GroupSync.Storage.getData();
         data.tasks.unshift({
           id: 'task-' + Date.now(),
@@ -393,15 +424,19 @@
           project: document.getElementById('newTaskProject').value,
           assignee: document.getElementById('newTaskAssignee').value,
           priority: document.getElementById('newTaskPriority').value,
-          dueDate: document.getElementById('newTaskDue').value,
+          dueDate: dueDateInput.value,
           status: 'Pending',
           boardColumn: 'To Do',
           completedAt: null
         });
-        window.GroupSync.Storage.saveData(data);
+
+        const saved = await window.GroupSync.Storage.saveData(data);
+        renderTasks();
+
+        if (!saved) return;
+
         modal.classList.remove('open');
         e.target.reset();
-        renderTasks();
         window.GroupSync.UI.showToast('Task created and assigned!');
       });
     });
