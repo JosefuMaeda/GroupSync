@@ -253,74 +253,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.9/dist/umd/supabase.js"></script>
-<script src="js/config.js"></script>
-<script src="js/supabase-client.js"></script>
-<script src="js/storage.js?v=20261202"></script>
-  <script src="js/calculations.js?v=20261202"></script>
-  <script src="js/ui.js?v=20261202"></script>
-  <script>
-    document.addEventListener('DOMContentLoaded', async () => {
-      if (!(await window.GroupSync.Storage.init())) return;
-      window.GroupSync.UI.initShell('settings');
-
-      const data = window.GroupSync.Storage.getData();
-      document.getElementById('profileAvatar').textContent = data.currentUser.initials;
-      document.getElementById('profileNameDisplay').textContent = data.currentUser.name;
-      document.getElementById('profileEmailInput').value = data.currentUser.email;
-
-      function syncThemeUI(isDark) {
-        document.body.classList.toggle('dark-mode', isDark);
-        document.getElementById('lightModeBtn').classList.toggle('selected', !isDark);
-        document.getElementById('darkModeBtn').classList.toggle('selected', isDark);
-        document.getElementById('lightSub').textContent = !isDark ? '(Selected)' : '';
-        document.getElementById('darkSub').textContent = isDark ? '(Selected)' : '';
-      }
-
-      syncThemeUI(Boolean(data.settings.darkMode));
-
-      document.getElementById('lightModeBtn').addEventListener('click', () => {
-        const d = window.GroupSync.Storage.getData();
-        d.settings.darkMode = false;
-        window.GroupSync.Storage.saveData(d);
-        syncThemeUI(false);
-        window.GroupSync.UI.showToast('Switched to Light Mode');
-      });
-
-      document.getElementById('darkModeBtn').addEventListener('click', () => {
-        const d = window.GroupSync.Storage.getData();
-        d.settings.darkMode = true;
-        window.GroupSync.Storage.saveData(d);
-        syncThemeUI(true);
-        window.GroupSync.UI.showToast('Switched to Dark Mode');
-      });
-
-      // Toggle Switches
-      document.querySelectorAll('.toggle-pill[data-setting]').forEach(btn => {
-        const key = btn.dataset.setting;
-        const updateBtn = (val) => {
-          btn.classList.toggle('off', !val);
-          btn.querySelector('span').textContent = val ? 'ON' : 'OFF';
-        };
-        updateBtn(data.settings[key]);
-
-        btn.addEventListener('click', () => {
-          const d = window.GroupSync.Storage.getData();
-          d.settings[key] = !d.settings[key];
-          window.GroupSync.Storage.saveData(d);
-          updateBtn(d.settings[key]);
-          window.GroupSync.UI.showToast('Preference updated');
-        });
-      });
-
-      // Save Profile
-      document.getElementById('profileForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const d = window.GroupSync.Storage.getData();
-        d.currentUser.email = document.getElementById('profileEmailInput').value.trim();
-        window.GroupSync.Storage.saveData(d);
-        window.GroupSync.UI.showToast('Profile changes saved!');
-      });
-    });
-  </script>
+  <script src="js/main/config.js"></script>
+  <script type="module" src="js/adapters/inbound/pages/settingsController.js"></script>
 </body>
 </html>
