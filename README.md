@@ -8,19 +8,23 @@ GroupSync is a web-based project management platform designed to help students o
 
 Built with collaboration and accountability in mind, GroupSync helps student teams stay organized, manage deadlines, and keep track of individual contributions throughout the project lifecycle.
 
+GroupSync is a static website (HTML, CSS and JavaScript) that talks directly to [Supabase](https://supabase.com) for accounts, data and file storage. There is no server to install, so it runs on any device with a web browser.
+
 ## 🌐 Live Application
 
 **Website:** [https://groupsync.freepage.cc/](https://groupsync.freepage.cc/)
 
-GroupSync is hosted online using InfinityFree and uses a MySQL database for persistent data storage.
+The site is hosted on InfinityFree as plain static files. All data is stored in Supabase.
 
 ## 📑 Table of Contents
 
 - [Key Features](#-key-features)
 - [Technologies Used](#️-technologies-used)
+- [Run It Locally](#-run-it-locally)
 - [Database Structure](#️-database-structure)
 - [Project Structure](#-project-structure)
 - [Deployment](#-deployment)
+- [Using Your Own Supabase Project](#-using-your-own-supabase-project)
 - [Security Considerations](#-security-considerations)
 - [Project Objectives](#-project-objectives)
 - [Development Team](#-development-team)
@@ -31,54 +35,50 @@ GroupSync is hosted online using InfinityFree and uses a MySQL database for pers
 
 ### 👤 User Account Management
 
-- Create an account and securely sign in.
-- Manage individual user accounts.
-- Support for different user roles.
+- Create an account and securely sign in with Supabase Auth.
+- Manage your profile and sign out from any page.
 
 ### 📁 Project Management
 
 - Create and manage multiple projects.
 - Set project descriptions, deadlines, and statuses.
-- View project details in a centralized workspace.
-- Organize team members under specific projects.
+- View project details, a task board, and an activity log in one place.
+- Project owners can delete a project, including its tasks, files, and members.
 
 ### ✅ Task Management
 
 - Create and assign tasks to team members.
 - Set task priorities and due dates.
-- Track task progress through different statuses.
-- Monitor pending, ongoing, and completed tasks.
+- Track task progress through To Do, Doing, and Done.
 
 ### 👥 Team Collaboration
 
-- Manage project members.
+- Invite members by email. Invitations must be accepted before a person joins.
 - Assign project roles such as Owner and Member.
-- Keep project membership organized.
+- Owners can change roles and remove members.
 
 ### 📚 Resource Management
 
-- Upload and share project files.
-- Organize resources by category.
-- Share external links and documents.
-- Access resources associated with specific projects.
+- Upload files (up to 25 MB) and share links.
+- Files are stored in a private Supabase Storage bucket and downloaded through short-lived signed links.
+- Filter resources by project or category, and see which project each resource belongs to.
 
 ### 📊 Reports and Progress Monitoring
 
-- View project progress and task information.
-- Monitor project activities.
-- Keep track of team progress.
+- View progress, overdue tasks, weekly completions, and each member's contribution.
+- Report on a single project or on all projects together.
 
 ### 🔔 Notifications
 
-- Receive updates about project activities.
-- Get notifications related to task assignments and project updates.
-- Manage notification preferences.
+- Get notified when someone invites you to a project.
+- Get notified when a task is assigned to you.
+- Get notified when a project you belong to is deleted.
+- Mark notifications as read or clear them from the bell menu.
 
 ### ⚙️ User Settings
 
-- Customize application preferences.
 - Toggle dark mode.
-- Manage notification and visibility settings.
+- Manage notification and visibility preferences.
 
 ## 🛠️ Technologies Used
 
@@ -87,43 +87,75 @@ GroupSync is hosted online using InfinityFree and uses a MySQL database for pers
 | HTML5 | Website structure |
 | CSS3 | Styling and responsive layouts |
 | JavaScript | Frontend functionality and interactions |
-| PHP | Backend logic and API endpoints |
-| MySQL | Database management |
+| Supabase (PostgreSQL) | Database, authentication, and file storage |
+| supabase-js | Browser client for the Supabase API |
+| Lucide | Icons |
 | Git & GitHub | Version control and collaboration |
-| InfinityFree | Online hosting |
+| InfinityFree | Static hosting for the live site |
+
+## 💻 Run It Locally
+
+No PHP, MySQL, or XAMPP is needed. You only need a way to serve static files.
+
+1. Download or clone this repository.
+2. Open a terminal in the project folder (the one that contains `index.html`).
+3. Start a local web server with one of these:
+
+   ```bash
+   python -m http.server 8000
+   ```
+
+   or
+
+   ```bash
+   npx serve .
+   ```
+
+   You can also use the **Live Server** extension in VS Code.
+4. Open **http://localhost:8000** in your browser.
+5. Choose **Create Account**, then sign in.
+
+The Supabase URL and publishable key are already set in `js/config.js`, so the app connects to the project's Supabase backend right away. Everyone who runs the project with this configuration shares the same data. To use a separate database, see [Using Your Own Supabase Project](#-using-your-own-supabase-project).
+
+> The first request after a quiet week can fail. Free Supabase projects pause after about a week of inactivity. The project owner can restore it from the Supabase dashboard.
 
 ## 🗄️ Database Structure
 
-GroupSync uses a MySQL relational database consisting of seven main tables.
+GroupSync uses a PostgreSQL database hosted on Supabase.
 
 | Table | Description |
 | ----- | ----------- |
-| `users` | Stores user account information and settings. |
-| `projects` | Stores project details and ownership information. |
-| `project_members` | Connects users to their respective projects. |
-| `tasks` | Stores project tasks, assignments, priorities, and deadlines. |
-| `resources` | Stores uploaded files and shared resource information. |
-| `notifications` | Stores user notifications and read statuses. |
-| `activity_logs` | Records activities performed within projects. |
+| `profiles` | One row per user: display name, color, and settings. Linked to Supabase Auth. |
+| `projects` | Project details, group code, and ownership. |
+| `project_members` | Connects users to projects and stores their role (Owner or Member). |
+| `project_invitations` | Pending, accepted, and declined invitations. |
+| `tasks` | Tasks with assignee, priority, due date, and status. |
+| `resources` | Shared files and links. Files point to the private storage bucket. |
+| `notifications` | User notifications and read status. |
+| `project_logs` | The activity log shown on each project. |
 
-The database uses primary keys and foreign keys to maintain relationships between users, projects, tasks, and other records.
+Most reads and writes go through database functions (RPC), such as `get_workspace`, `apply_ops`, `get_report`, `get_activity`, `search_workspace`, `respond_invitation`, `delete_project`, `add_file_resource`, and the notification helpers. These functions check that the signed-in user belongs to the project before returning or changing anything.
+
+Uploaded files live in the private `resources` Storage bucket, in a folder named after the project id.
 
 ## 📂 Project Structure
 
 ```
 GroupSync/
 │
-├── backend/
-│   ├── api/
-│   ├── database/
-│   └── uploads/
-│
 ├── css/
-├── js/
-├── database/
-│   └── groupsync_full.sql
+│   ├── variables.css
+│   ├── layout.css
+│   └── components.css
 │
-├── index.html
+├── js/
+│   ├── config.js            # Supabase URL and publishable key
+│   ├── supabase-client.js   # Creates the Supabase client
+│   ├── storage.js           # Loads and saves workspace data
+│   ├── calculations.js      # Progress calculations
+│   └── ui.js                # Shared layout, bell, search, logout
+│
+├── index.html               # Sign in / create account
 ├── dashboard.html
 ├── projects.html
 ├── project-details.html
@@ -136,33 +168,49 @@ GroupSync/
 └── README.md
 ```
 
-The structure above provides an overview of the main application files and directories.
-
 ## 🚀 Deployment
 
-GroupSync runs online on InfinityFree hosting at [https://groupsync.freepage.cc/](https://groupsync.freepage.cc/). It is not run on a local server.
+GroupSync is a set of static files, so it can be hosted anywhere that serves HTML.
 
-To deploy or redeploy:
+**InfinityFree (current live site):**
 
-1. **Create the database:** in the InfinityFree control panel, create a MySQL database and open its **phpMyAdmin**.
-2. **Import the schema:** choose **Import** and select `database/groupsync_full.sql`. Importing erases and recreates the tables, so only do this on a fresh setup.
-3. **Connect the backend:** edit `backend/db_online.php` and enter the MySQL host, username, password, and database name shown in your InfinityFree account. All API endpoints load this connection through `backend/api/bootstrap.php`.
-4. **Upload the files:** upload the frontend and backend files into the `htdocs` folder of your hosting account using the File Manager or an FTP client, so that `index.html` sits directly inside `htdocs`.
-5. **Check the API:** open `https://groupsync.freepage.cc/backend/api/workspace.php`. When signed out you should see `{"success":false,"message":"Please sign in first."}`. A PHP error or blank page usually means the database settings are wrong.
-6. **Test the app:** test account registration, login, project management, and the other features on the live site.
+1. Open the File Manager (or connect with FTP) in your InfinityFree account.
+2. Upload the `.html` files and the `css/` and `js/` folders into `htdocs`, so that `index.html` sits directly inside `htdocs`.
+3. In the Supabase dashboard, go to **Authentication → URL Configuration**. Set the **Site URL** to the live address and add it to **Redirect URLs**.
+4. Open the site over **https**, hard refresh (Ctrl+Shift+R), then create an account and test.
 
-**Live URL:** [https://groupsync.freepage.cc/](https://groupsync.freepage.cc/)
+Pushing to GitHub does not update InfinityFree automatically. After changing files, upload the changed ones again. GitHub Pages, Netlify, and Vercel can also host the same files and redeploy on every push.
+
+## 🔧 Using Your Own Supabase Project
+
+Use this if you want your own private copy of the data.
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. Open the **SQL Editor** and run the database schema from `supabase/schema.sql` (tables, functions, triggers, and access rules).
+3. Go to **Storage**, create a **private** bucket named `resources`, and add the storage policies from the schema file.
+4. Go to **Authentication → Providers → Email** and turn **Confirm email** off, unless you set up email sending.
+5. Go to **Project Settings → API** and copy the **Project URL** and the **publishable (anon) key**.
+6. Put them in `js/config.js`:
+
+   ```js
+   window.GROUPSYNC_CONFIG = {
+     SUPABASE_URL: 'https://YOUR-PROJECT-ID.supabase.co',
+     SUPABASE_KEY: 'YOUR-PUBLISHABLE-KEY'
+   };
+   ```
+7. Add `http://localhost:8000` (and your live address) under **Authentication → URL Configuration → Redirect URLs**.
+
+Never put the `service_role` or secret key in this project. The publishable key is designed to be visible in the browser.
 
 ## 🔒 Security Considerations
 
-GroupSync incorporates several backend security practices, including:
+GroupSync applies these practices:
 
-- Password hashing using PHP's `password_hash()`.
-- Password verification through PHP authentication functions.
-- Prepared SQL statements to help prevent SQL injection.
-- Session-based authentication.
-- Backend handling of file uploads and downloads.
-- Database relationships and foreign key constraints.
+- Accounts and password hashing are handled by Supabase Auth. Passwords are never stored by the app.
+- Database functions check project membership before returning or changing data, and only project owners can delete a project or change roles.
+- Uploaded files are kept in a private storage bucket and downloaded through signed links that expire after 60 seconds.
+- Only the publishable key is shipped to the browser. Secret keys are never part of the project.
+- Foreign keys keep related records consistent.
 
 ## 🎯 Project Objectives
 
@@ -180,9 +228,9 @@ GroupSync is a collaborative academic project developed by a team of Computer Sc
 
 | Name | Role |
 | ---- | ---- |
-| Josefu Maeda | Frontend |
-| Christian Paolo M. Buenavisa | Database |
-| Frances Iroll M. Fabellar | Backend |
+| Josefu Maeda | Developer |
+| Christian Paolo M. Buenavisa | Developer |
+| Frances Iroll M. Fabellar | Developer |
 
 ## 📌 Project Status
 
