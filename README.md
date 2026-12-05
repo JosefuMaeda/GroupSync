@@ -12,7 +12,7 @@ GroupSync is a static frontend application (HTML5, CSS3, and modular ES6+ JavaSc
 
 ## 🌐 Live Application
 
-**Website:** [https://groupsync.freepage.cc/](https://groupsync.freepage.cc/)
+**Website:** [https://groupsync.freepage.cc](https://groupsync.freepage.cc)
 
 The site is hosted on InfinityFree as static files, with all application state, authentication, and file storage powered by Supabase.
 
@@ -20,6 +20,7 @@ The site is hosted on InfinityFree as static files, with all application state, 
 
 - [Key Features](#-key-features)
 - [Technologies Used](#️-technologies-used)
+- [Run It Online](#-run-it-online)
 - [Run It Locally](#-run-it-locally)
 - [Architecture](#️-architecture)
 - [Database Structure](#️-database-structure)
@@ -90,6 +91,17 @@ The site is hosted on InfinityFree as static files, with all application state, 
 | Git & GitHub | Version control and team collaboration |
 | InfinityFree | Static web hosting for the live deployment |
 
+## 🌐 Run It Online
+
+No installation or local server is required to use the hosted version of GroupSync:
+
+1. Open **[https://groupsync.freepage.cc](https://groupsync.freepage.cc)** in any modern web browser (Chrome, Edge, Firefox, or Safari).
+2. Click **Create Account** to register with your name, email, and password, or **Sign In** if you already have an account.
+3. From the **Dashboard** or **My Projects** page, click **Create Project** to start a new workspace—or click the **notification bell** icon in the top-right corner to accept a project invitation from a teammate.
+4. Create and assign tasks, invite members by email, upload shared files (up to 25 MB), and monitor progress from the **Reports** tab.
+
+> **Note:** Free Supabase projects automatically pause after ~7 days of inactivity. If signing in or loading workspace data fails on your first visit after a quiet period, ask the project owner to restore the database from the Supabase dashboard and refresh the page.
+
 ## 💻 Run It Locally
 
 Because GroupSync uses native JavaScript ES Modules (`type="module"`), pages must be served over HTTP rather than opened directly via `file://`. No PHP, Node backend, or XAMPP is required.
@@ -113,8 +125,6 @@ Because GroupSync uses native JavaScript ES Modules (`type="module"`), pages mus
 5. Choose **Create Account**, then sign in.
 
 The Supabase project URL and publishable key are configured in `js/main/config.js`, so the app connects to Supabase immediately. To connect your own database instance, see [Using Your Own Supabase Project](#-using-your-own-supabase-project).
-
-> **Note:** Free Supabase projects automatically pause after ~7 days of inactivity. If the initial sign-in or workspace load fails after an idle period, the project owner can restore the database from the Supabase dashboard.
 
 ## 🏗️ Architecture
 
@@ -180,7 +190,7 @@ GroupSync/
 │       │       ├── resourcesController.js   # File upload and link sharing controller
 │       │       ├── membersController.js     # Team roster and invitations controller
 │       │       ├── reportsController.js     # Analytics and charts controller
-│       │       └── settingsController.js    # Theme, preferences, and profile controller
+│       │       └── settingsController.js    # Theme, notification, and profile controller
 │       └── outbound/
 │           ├── supabase/
 │           │   └── SupabaseWorkspaceRepo.js # Supabase RPC, Auth, and Storage adapter
@@ -209,7 +219,7 @@ GroupSync consists solely of static assets and can be deployed to any static hos
 1. Connect via FTP (e.g., FileZilla using `ftpupload.net`) or open the File Manager in your InfinityFree control panel.
 2. Upload all `.html` files along with the `css/` and `js/` folders directly into `htdocs/` so that `index.html` resides at `htdocs/index.html` *(tip: use FTP or upload a single `.zip` and extract it inside `htdocs/` to avoid browser file manager rate limits)*.
 3. Enable Free SSL on your domain so the app runs over **HTTPS** (required by browsers for `crypto.randomUUID()` during file uploads).
-4. In the Supabase dashboard, go to **Authentication → URL Configuration**, set **Site URL** to your live HTTPS domain, and add it to **Redirect URLs**.
+4. In the Supabase dashboard, go to **Authentication → URL Configuration**, set **Site URL** to `https://groupsync.freepage.cc`, and add it to **Redirect URLs**.
 5. Open the live site over `https://`, hard refresh (`Ctrl + Shift + R`), and verify sign-in and file uploads.
 
 Pushing changes to GitHub does not automatically sync to InfinityFree; re-upload modified files whenever you update the frontend. The same static files can also be deployed to GitHub Pages, Netlify, or Vercel.
