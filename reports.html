@@ -4,15 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GroupSync — Reports</title>
-<<<<<<< HEAD
   <link rel="stylesheet" href="css/variables.css?v=20261202" />
   <link rel="stylesheet" href="css/layout.css?v=20261202" />
   <link rel="stylesheet" href="css/components.css?v=20261202" />
-=======
-  <link rel="stylesheet" href="css/variables.css" />
-  <link rel="stylesheet" href="css/layout.css" />
-  <link rel="stylesheet" href="css/components.css" />
->>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
     .kpi-grid {
@@ -263,19 +257,17 @@
     </div>
   </div>
 
-<<<<<<< HEAD
-  <script src="js/storage.js?v=20261202"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.9/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/supabase-client.js"></script>
+<script src="js/storage.js?v=20261202"></script>
   <script src="js/calculations.js?v=20261202"></script>
   <script src="js/ui.js?v=20261202"></script>
-=======
-  <script src="js/storage.js"></script>
-  <script src="js/calculations.js"></script>
-  <script src="js/ui.js"></script>
->>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
   <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      window.GroupSync.UI.initShell('reports');
-
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!(await window.GroupSync.Storage.init())) return;
+      window.GroupSync.UI.initShell('dashboard');
+      
       const COLORS = ['#2563EB', '#F43F5E', '#F59E0B', '#10B981', '#8B5CF6', '#0EA5E9'];
       const CIRC = 351.86; // circumference of the donut ring (2 * PI * 56)
       const esc = (t) => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -284,11 +276,26 @@
 
       async function getJson(url) {
         try {
-          const r = await fetch(API + url, { cache: 'no-store' });
+          const sb = window.GroupSync.sb;
+          const qs = new URLSearchParams(url.split('?')[1] || '');
+          let r;
+          if (url.startsWith('reports.php')) {
+            r = await sb.rpc('get_report', {
+              p_project_id: qs.get('project_id') || 'all',
+              p_filter: qs.get('q') || ''
+            });
+          } else {
+            r = await sb.rpc('search_workspace', {
+              p_q: qs.get('q') || '',
+              p_scope: qs.get('scope') || 'all',
+              p_limit: Number(qs.get('limit')) || 8
+            });
+          }
           if (r.status === 401) { window.location.replace('index.html'); return null; }
-          return await r.json();
+          if (r.error) { window.GroupSync.UI.showToast(r.error.message); return null; }
+          return r.data;
         } catch (e) {
-          window.GroupSync.UI.showToast('Cannot reach the server.');
+          window.GroupSync.UI.showToast('Cannot reach Supabase.');
           return null;
         }
       }

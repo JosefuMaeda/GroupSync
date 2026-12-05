@@ -2,8 +2,8 @@ window.GroupSync = window.GroupSync || {};
 
 (function () {
   function doLogout() {
-    localStorage.removeItem('groupsync_user');
-    fetch('backend/api/logout.php', { method: 'POST', cache: 'no-store' })
+    const sb = window.GroupSync.sb;
+    Promise.resolve(sb ? sb.auth.signOut() : null)
       .catch(() => {})
       .finally(() => { window.location.replace('index.html'); });   // replace: Back cannot return to the dashboard
   }
@@ -57,7 +57,6 @@ window.GroupSync = window.GroupSync || {};
     document.addEventListener('click', (e) => { if (!box.contains(e.target)) list.classList.remove('open'); });
   }
 
-<<<<<<< HEAD
   // ---- project invitations (accept / decline) ----
   const escHtml = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -75,22 +74,21 @@ window.GroupSync = window.GroupSync || {};
       </div>`;
   }
 
-  function answerInvite(id, action, buttons) {
+    async function answerInvite(id, action, buttons) {
     buttons.forEach(b => { b.disabled = true; });
-    fetch('backend/api/invitations.php', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: id, action: action })
-    })
-      .then(r => r.json())
-      .then(res => {
-        showToast(res.message || (res.success ? 'Done.' : 'Something went wrong.'));
-        setTimeout(() => location.reload(), 900);
-      })
-      .catch(() => {
-        buttons.forEach(b => { b.disabled = false; });
-        showToast('Cannot reach the server. Try again.');
+    try {
+      const { data: res, error } = await window.GroupSync.sb.rpc('respond_invitation', {
+        p_id: Number(id),
+        p_action: action
       });
+      if (error) throw error;
+      const msg = (res && res.message) || (action === 'accept' ? 'You joined the project!' : 'Invitation declined.');
+      showToast(msg);
+      setTimeout(() => location.reload(), 900);
+    } catch (err) {
+      buttons.forEach(b => { b.disabled = false; });
+      showToast((err && err.message) || 'Something went wrong. Try again.');
+    }
   }
 
   // one click handler for every Accept / Decline button on the page
@@ -103,8 +101,6 @@ window.GroupSync = window.GroupSync || {};
       card ? Array.from(card.querySelectorAll('button')) : [btn]);
   }, true);
 
-=======
->>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
   function initShell(activePage) {
     const data = window.GroupSync.Storage.getData();
 
@@ -126,7 +122,6 @@ window.GroupSync = window.GroupSync || {};
       avatarEl.textContent = data.currentUser.initials;
     }
 
-<<<<<<< HEAD
     // Bell = project invitations only (Accept / Decline)
     const bellBtn = document.getElementById('notifBellBtn');
     const dropdown = document.getElementById('notifDropdown');
@@ -142,51 +137,14 @@ window.GroupSync = window.GroupSync || {};
       // red dot only while an invitation is waiting for an answer
       const dot = bellBtn.querySelector('.notif-dot');
       if (dot && !invites.length) dot.style.display = 'none';
-=======
-    // Notification dropdown toggle
-    const bellBtn = document.getElementById('notifBellBtn');
-    const dropdown = document.getElementById('notifDropdown');
-    if (bellBtn && dropdown) {
-      dropdown.innerHTML = `
-        <div style="font-weight:700; margin-bottom:8px; font-size:0.95rem;">Notifications</div>
-        ${data.notifications.length ? data.notifications.map(n => `
-          <div class="notif-item">
-            <div>${n.text}</div>
-            <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">${n.time}</div>
-          </div>
-        `).join('') : '<div style="font-size:0.85rem; color:var(--text-muted);">No notifications yet.</div>'}
-      `;
-
-      // red dot only when something is unread
-      const dot = bellBtn.querySelector('.notif-dot');
-      const unread = typeof data.unreadNotifications === 'number'
-        ? data.unreadNotifications
-        : data.notifications.length;
-      if (dot && !unread) dot.style.display = 'none';
->>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
 
       bellBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         document.querySelectorAll('.avatar-menu.open').forEach(m => m.classList.remove('open'));
-<<<<<<< HEAD
         dropdown.classList.toggle('open');
       });
 
       dropdown.addEventListener('click', (e) => e.stopPropagation());
-=======
-        const opening = !dropdown.classList.contains('open');
-        dropdown.classList.toggle('open');
-        if (opening && unread && dot && dot.style.display !== 'none') {
-          dot.style.display = 'none';
-          fetch('backend/api/notifications.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'markRead' })
-          }).catch(() => {});
-        }
-      });
-
->>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
       document.addEventListener('click', () => dropdown.classList.remove('open'));
     }
 

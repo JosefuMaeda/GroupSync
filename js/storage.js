@@ -7,12 +7,12 @@ window.GroupSync = window.GroupSync || {};
 //   getData()   -> loads the signed-in user's workspace from the server (once per page load)
 //   saveData(d) -> compares d with what the server sent, and sends only the changes
 (function () {
-  const API = 'backend/api/';
   const NEW_ID = /^(proj|task|mem|res)-/;   // ids that pages generate for brand-new items
 
   let cache = null;      // the object pages work with
   let snapshot = null;   // untouched copy of what the server sent
   let warned = false;
+  let initPromise = null;
 
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const isNew = (id) => NEW_ID.test(String(id));
@@ -51,27 +51,42 @@ window.GroupSync = window.GroupSync || {};
     }
   }
 
-  function load() {
-    if (location.protocol === 'file:') {
-      if (!warned) {
-        warned = true;
-        alert('Open GroupSync through XAMPP, e.g. http://localhost/GroupSync/index.html (not by double-clicking the file).');
-      }
+  async function load() {
+    const sb = window.GroupSync.sb;
+    let ok = false;
+    if (!sb) {
+      showProblem('Supabase is not set up. Check js/config.js.');
       cache = emptyData();
       snapshot = clone(cache);
-      return;
+      return false;
     }
-    const r = request('GET', 'workspace.php');
-    if (r.status === 401) {
-      location.replace('index.html');
-      cache = emptyData();
-    } else if (r.json && r.json.success) {
-      cache = r.json.data;
-    } else {
-      showProblem((r.json && r.json.message) || 'Could not load your data.');
+    try {
+      const { data: s } = await sb.auth.getSession();
+      if (!s || !s.session) {                 // not signed in
+        cache = emptyData();
+        snapshot = clone(cache);
+        location.replace('index.html');
+        return false;
+      }
+      const { data, error, status } = await sb.rpc('get_workspace');
+      if (error) {
+        if (error.code === 'PT401' || status === 401) {   // session no longer valid
+          await sb.auth.signOut();
+          location.replace('index.html');
+        } else {
+          showProblem(error.message || 'Could not load your data.');
+        }
+        cache = emptyData();
+      } else {
+        cache = data;
+        ok = true;
+      }
+    } catch (e) {
+      showProblem('Cannot reach Supabase. Check your internet connection.');
       cache = emptyData();
     }
     snapshot = clone(cache);
+    return ok;
   }
 
   // ---- work out what changed between the server copy and the page's copy ----
@@ -166,18 +181,40 @@ window.GroupSync = window.GroupSync || {};
       return cache;
     },
 
-    saveData(data) {
+        // Pages call this once, first: if (!(await GroupSync.Storage.init())) return;
+    init() {
+      if (!initPromise) initPromise = load();
+      return initPromise;
+    },
+
+    getData() {
+      if (!cache) {
+        console.warn('GroupSync: call await Storage.init() before getData().');
+        cache = emptyData();
+        snapshot = clone(cache);
+      }
+      return cache;
+    },
+
+    async saveData(data) {
       Storage.lastError = null;
       const ops = computeOps(snapshot, data);
       if (ops.length) {
-        const r = request('POST', 'sync.php', { ops: ops });
-        if (!(r.json && r.json.success)) {
-          Storage.lastError = (r.json && r.json.message) || 'Could not save your changes.';
+        const { data: res, error } = await window.GroupSync.sb.rpc('apply_ops', { ops: ops });
+        if (error) {
+          Storage.lastError = error.message || 'Could not save your changes.';
           showProblem(Storage.lastError);
+        } else if (res && res.deletedFiles && res.deletedFiles.length) {
+          try { await window.GroupSync.sb.storage.from('resources').remove(res.deletedFiles); }
+          catch (e) { console.warn('Could not remove file from storage:', e); }
         }
       }
-      load();   // always show what the server really has now
+      await load();                 // always show what the database really has now
+      return !Storage.lastError;
     },
+
+    // Kept so old calls do not break: reloads the data from Supabase.
+    async resetDemoData() { await load(); return cache; },
 
     // Kept so old calls do not break. Data now lives on the server.
     resetDemoData() { load(); return cache; },

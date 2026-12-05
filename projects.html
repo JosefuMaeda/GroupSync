@@ -4,15 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GroupSync — My Projects</title>
-<<<<<<< HEAD
   <link rel="stylesheet" href="css/variables.css?v=20261202" />
   <link rel="stylesheet" href="css/layout.css?v=20261202" />
   <link rel="stylesheet" href="css/components.css?v=20261202" />
-=======
-  <link rel="stylesheet" href="css/variables.css" />
-  <link rel="stylesheet" href="css/layout.css" />
-  <link rel="stylesheet" href="css/components.css" />
->>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
     .projects-grid {
@@ -170,18 +164,21 @@
     </div>
   </div>
 
-<<<<<<< HEAD
-    <script src="js/storage.js?v=20261202"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.9/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/supabase-client.js"></script>
+<script src="js/storage.js?v=20261202"></script>
   <script src="js/calculations.js?v=20261202"></script>
   <script src="js/ui.js?v=20261202"></script>
-=======
-    <script src="js/storage.js"></script>
-  <script src="js/calculations.js"></script>
-  <script src="js/ui.js"></script>
->>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
   <script>
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!(await window.GroupSync.Storage.init())) return;
       window.GroupSync.UI.initShell('projects');
+
+      function canDelete(data, proj) {
+        const me = data.members.find(x => x.id === data.currentUser.id);
+        return !!(me && me.roles && me.roles[proj.id] === 'Owner');
+      }
 
       function renderProjects(query = '') {
         const data = window.GroupSync.Storage.getData();
@@ -189,6 +186,30 @@
           p.name.toLowerCase().includes(query.toLowerCase()) ||
           p.subtitle.toLowerCase().includes(query.toLowerCase())
         );
+
+      document.getElementById('projectsGrid').addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-delete-project]');
+        if (!btn) return;
+        e.stopPropagation();                       // do not open the project
+        e.preventDefault();
+        const id = btn.dataset.deleteProject;
+        const data = window.GroupSync.Storage.getData();
+        const proj = data.projects.find(p => String(p.id) === id);
+        if (!proj) return;
+        if (!confirm(`Delete "${proj.name}"?\n\nThis permanently deletes its tasks, files and members and cannot be undone.`)) return;
+
+        const sb = window.GroupSync.sb;
+        const { data: res, error } = await sb.rpc('delete_project', { p_project_id: Number(id) });
+        if (error || !res || res.success === false) {
+          window.GroupSync.UI.showToast((error && error.message) || (res && res.message) || 'Could not delete the project.');
+          return;
+        }
+        if (res.deletedFiles && res.deletedFiles.length) {
+          try { await sb.storage.from('resources').remove(res.deletedFiles); } catch (err) { console.warn(err); }
+        }
+        window.GroupSync.UI.showToast(res.message || 'Project deleted.');
+        setTimeout(() => location.reload(), 700);
+      }, true);
 
         document.getElementById('projectsGrid').innerHTML = filtered.map(proj => {
           const projTasks = data.tasks.filter(t => t.project === proj.name);
@@ -202,8 +223,11 @@
                   <h2 style="font-size:1.2rem; font-weight:700;">${proj.name}</h2>
                   <p style="font-size:0.88rem; color:var(--text-muted); margin-top:2px;">${proj.subtitle}</p>
                 </div>
-                <div class="proj-icon-box" style="background:${proj.color}18; color:${proj.color};">
-                  <i data-lucide="${proj.icon || 'folder'}"></i>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  ${canDelete(data, proj) ? `<button type="button" class="remove-btn" title="Delete project" data-delete-project="${proj.id}" style="background:none; border:none; cursor:pointer; color:var(--text-muted); padding:6px;"><i data-lucide="trash-2" style="width:18px; height:18px;"></i></button>` : ''}
+                  <div class="proj-icon-box" style="background:${proj.color}18; color:${proj.color};">
+                    <i data-lucide="${proj.icon || 'folder'}"></i>
+                  </div>
                 </div>
               </div>
 
@@ -242,8 +266,9 @@
       document.getElementById('openCreateProjBtn').addEventListener('click', () => modal.classList.add('open'));
       document.getElementById('closeCreateProjBtn').addEventListener('click', () => modal.classList.remove('open'));
 
-      document.getElementById('createProjForm').addEventListener('submit', (e) => {
+      document.getElementById('createProjForm').addEventListener('submit', async (e) => {
         e.preventDefault();
+        const form = e.target;
         const data = window.GroupSync.Storage.getData();
         data.projects.push({
           id: 'proj-' + Date.now(),
@@ -260,9 +285,10 @@
           createdBy: data.currentUser.name,
           groupCode: 'GS-' + Math.floor(1000 + Math.random() * 9000)
         });
-        window.GroupSync.Storage.saveData(data);
+        const saved = await window.GroupSync.Storage.saveData(data);
         modal.classList.remove('open');
-        e.target.reset();
+        if (!saved) return;          // saveData already showed the error message
+        form.reset();
         renderProjects();
         window.GroupSync.UI.showToast('New project added to My Projects!');
       });

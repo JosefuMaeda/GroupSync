@@ -1,8 +1,0 @@
-# Stops the browser from showing an old copy of a page (for example the dashboard
-# after pressing Back following Log Out). Needs Apache mod_headers (on by default in XAMPP).
-<IfModule mod_headers.c>
-  <FilesMatch "\.html$">
-    Header set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
-    Header set Pragma "no-cache"
-  </FilesMatch>
-</IfModule>

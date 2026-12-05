@@ -4,15 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GroupSync — Settings</title>
-<<<<<<< HEAD
   <link rel="stylesheet" href="css/variables.css?v=20261202" />
   <link rel="stylesheet" href="css/layout.css?v=20261202" />
   <link rel="stylesheet" href="css/components.css?v=20261202" />
-=======
-  <link rel="stylesheet" href="css/variables.css" />
-  <link rel="stylesheet" href="css/layout.css" />
-  <link rel="stylesheet" href="css/components.css" />
->>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
     .settings-grid {
@@ -258,18 +252,16 @@
     </div>
   </div>
 
-<<<<<<< HEAD
-  <script src="js/storage.js?v=20261202"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.9/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/supabase-client.js"></script>
+<script src="js/storage.js?v=20261202"></script>
   <script src="js/calculations.js?v=20261202"></script>
   <script src="js/ui.js?v=20261202"></script>
-=======
-  <script src="js/storage.js"></script>
-  <script src="js/calculations.js"></script>
-  <script src="js/ui.js"></script>
->>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
   <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      window.GroupSync.UI.initShell('settings');
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!(await window.GroupSync.Storage.init())) return;
+      window.GroupSync.UI.initShell('dashboard');
 
       const data = window.GroupSync.Storage.getData();
       document.getElementById('profileAvatar').textContent = data.currentUser.initials;

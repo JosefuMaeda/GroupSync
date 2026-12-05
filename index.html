@@ -6,13 +6,8 @@
 
   <title>GroupSync</title>
 
-<<<<<<< HEAD
   <link rel="stylesheet" href="css/variables.css?v=20261202" />
   <link rel="stylesheet" href="css/components.css?v=20261202" />
-=======
-  <link rel="stylesheet" href="css/variables.css" />
-  <link rel="stylesheet" href="css/components.css" />
->>>>>>> 8bceec3eb8aa6b77a615b517332d472f4011476d
 
   <script src="https://unpkg.com/lucide@latest"></script>
 
@@ -368,7 +363,9 @@
   <!-- ================================================= -->
   <!-- JAVASCRIPT                                        -->
   <!-- ================================================= -->
-
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.9/dist/umd/supabase.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase-client.js"></script>
   <script>
 
     // Initialize Lucide icons
@@ -513,44 +510,33 @@
 
       try {
 
-        const response = await fetch(
-          "backend/api/register.php",
-          {
-            method: "POST",
+        const { error } = await window.GroupSync.sb.auth.signUp({
+          email: email,
+          password: password,
+          options: { data: { name: name } }
+        });
 
-            headers: {
-              "Content-Type": "application/json"
-            },
+        if (error) {
 
-            body: JSON.stringify({
-              name: name,
-              email: email,
-              password: password
-            })
-          }
-        );
+          registerError.textContent =
+            error.message ||
+            "Unable to create account.";
 
+          registerError.style.display = "block";
 
-        const data =
-          await response.json();
+        }
 
-
-        // Account created
-
-        if (data.success) {
+        else {
 
           registerSuccess.textContent =
             "Account created successfully! You can now sign in.";
 
           registerSuccess.style.display = "block";
 
-
-          // Clear form
-
           registerForm.reset();
 
-
-          // Automatically switch to Sign In
+          // Signing up may also start a session; end it so the user signs in explicitly
+          await window.GroupSync.sb.auth.signOut();
 
           setTimeout(() => {
 
@@ -560,18 +546,6 @@
               email;
 
           }, 1000);
-
-        }
-
-        // Registration failed
-
-        else {
-
-          registerError.textContent =
-            data.message ||
-            "Unable to create account.";
-
-          registerError.style.display = "block";
 
         }
 
@@ -585,7 +559,7 @@
         );
 
         registerError.textContent =
-          "Unable to connect to the server. Make sure Apache and MySQL are running.";
+          "Unable to connect to Supabase. Check your internet connection.";
 
         registerError.style.display = "block";
 
@@ -631,56 +605,26 @@
 
       try {
 
-        const response = await fetch(
-          "backend/api/login.php",
-          {
-            method: "POST",
+        const { error } = await window.GroupSync.sb.auth.signInWithPassword({
+          email: email,
+          password: password
+        });
 
-            headers: {
-              "Content-Type": "application/json"
-            },
-
-            body: JSON.stringify({
-              email: email,
-              password: password
-            })
-          }
-        );
-
-
-        const data =
-          await response.json();
-
-
-        // Login successful
-
-        if (data.success) {
-
-          // Save user information
-
-          localStorage.setItem(
-            "groupsync_user",
-            JSON.stringify(data.user)
-          );
-
-
-          // Go to dashboard
-
-          window.location.href =
-            "dashboard.html";
-
-        }
-
-        // Login failed
-
-        else {
+        if (error) {
 
           loginError.textContent =
-            data.message ||
+            error.message ||
             "Invalid email or password.";
 
           loginError.style.display =
             "block";
+
+        }
+
+        else {
+
+          window.location.href =
+            "dashboard.html";
 
         }
 
@@ -694,7 +638,7 @@
         );
 
         loginError.textContent =
-          "Unable to connect to the server. Make sure Apache and MySQL are running.";
+          "Unable to connect to Supabase. Check your internet connection.";
 
         loginError.style.display =
           "block";
@@ -708,6 +652,13 @@
 
     });
 
+        // Already signed in? Go straight to the dashboard.
+    if (window.GroupSync && window.GroupSync.sb) {
+      window.GroupSync.sb.auth.getSession().then(({ data }) => {
+        if (data && data.session) window.location.replace("dashboard.html");
+      });
+    }
+    
   </script>
 
 </body>
