@@ -2,6 +2,16 @@ import { container } from '../../../main/container.js';
 
 const { workspaceService, calculations, ui } = container;
 
+// Turns user text into safe text before it goes into HTML.
+function esc(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   if (!(await workspaceService.init())) return;
   ui.initShell('tasks');
@@ -10,7 +20,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function populateDropdowns() {
     const data = workspaceService.getData();
-    const opt = (value, label) => `<option value="${value}">${label}</option>`;
+    const opt = (value, label) => `<option value="${esc(value)}">${esc(label)}</option>`;
     document.getElementById('filterProject').innerHTML =
       opt('All', 'Project: All') + data.projects.map((p) => opt(p.name, p.name)).join('');
     document.getElementById('newTaskProject').innerHTML = data.projects.length
@@ -25,7 +35,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const proj = data.projects.find((p) => p.name === document.getElementById('newTaskProject').value);
     document.getElementById('newTaskAssignee').innerHTML =
       workspaceService.getProjectMembers(data, proj)
-        .map((m) => `<option value="${m.name}">${m.name}</option>`).join('');
+        .map((m) => `<option value="${esc(m.name)}">${esc(m.name)}</option>`).join('');
   }
 
   populateDropdowns();
@@ -82,18 +92,18 @@ document.addEventListener('DOMContentLoaded', async () => {
           const priority = calculations.effectivePriority(task);
           return `
             <tr>
-              <td><strong>${task.title}</strong></td>
-              <td>${task.project}</td>
-              <td>${task.assignee}</td>
-              <td><span class="badge badge-${priority.toLowerCase()}">${priority}</span></td>
-              <td>${task.dueDate}</td>
+              <td><strong>${esc(task.title)}</strong></td>
+              <td>${esc(task.project)}</td>
+              <td>${esc(task.assignee)}</td>
+              <td><span class="badge badge-${esc(String(priority).toLowerCase())}">${esc(priority)}</span></td>
+              <td>${esc(task.dueDate)}</td>
               <td>
-                <button class="badge ${getStatusBadgeClass(task.status)}" style="border:none; cursor:pointer;" title="Click to update status" onclick="cycleTaskStatus('${task.id}')">
-                  ${task.status}
+                <button class="badge ${getStatusBadgeClass(task.status)}" style="border:none; cursor:pointer;" title="Click to update status" data-action="cycle" data-id="${esc(task.id)}">
+                  ${esc(task.status)}
                 </button>
               </td>
               <td>
-                <button class="action-icon-btn" title="Delete Task" onclick="deleteTask('${task.id}', '${task.title.replace(/'/g, "\\'")}')">
+                <button class="action-icon-btn" title="Delete Task" data-action="delete" data-id="${esc(task.id)}" data-title="${esc(task.title)}">
                   <i data-lucide="trash-2" style="width:16px; height:16px;"></i>
                 </button>
               </td>
@@ -135,6 +145,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       pendingTaskDeletes.delete(id);
     }
   };
+
+  // Buttons in the table use data-* attributes (no inline onclick), so task text can never run as code.
+  document.getElementById('tasksTableBody').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    if (btn.dataset.action === 'cycle') window.cycleTaskStatus(btn.dataset.id);
+    else if (btn.dataset.action === 'delete') window.deleteTask(btn.dataset.id, btn.dataset.title);
+  });
 
   renderTasks();
 
@@ -193,4 +211,4 @@ document.addEventListener('DOMContentLoaded', async () => {
     e.target.reset();
     ui.showToast('Task created and assigned!');
   });
-});     
+});

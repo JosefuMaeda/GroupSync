@@ -130,7 +130,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }).join('')
       : '<p style="font-size:0.9rem; color:var(--text-muted);">No projects yet.</p>';
 
-    // Render Upcoming Deadlines (assigned tasks -> workspace tasks -> project deadlines)
+    // Render Upcoming Deadlines (tasks only: your assigned tasks first, then all workspace tasks)
     const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
     const mapTaskItems = (list) =>
       list
@@ -146,17 +146,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     let upcoming = mapTaskItems(myTasks);
     if (!upcoming.length) {
       upcoming = mapTaskItems(data.tasks || []);
-    }
-    if (!upcoming.length) {
-      upcoming = (data.projects || [])
-        .filter((p) => p.deadline)
-        .map((p) => ({
-          title: p.name,
-          subtitle: 'Project Deadline',
-          date: calculations.parseDueDate(p.deadline),
-          days: calculations.daysUntil(p.deadline)
-        }))
-        .filter((x) => x.date && x.days !== null);
     }
 
     upcoming = upcoming.sort((a, b) => a.date - b.date).slice(0, 3);
