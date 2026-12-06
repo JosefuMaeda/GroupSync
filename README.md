@@ -70,7 +70,7 @@ The site is hosted on InfinityFree as static files, with all application state, 
 
 ### 🔔 Notifications
 
-- Receive real-time notifications for project invitations, task assignments, deadline updates, role changes, and project deletions.
+- Receive notifications for project invitations, task assignments, deadline updates, role changes, and project deletions.
 - Accept or decline project invitations directly from the notification bell menu, mark items as read, or clear notifications.
 
 ### ⚙️ User Settings
@@ -131,11 +131,11 @@ The Supabase project URL and publishable key are configured in `js/main/config.j
 GroupSync separates business rules from UI rendering and Supabase infrastructure using **Hexagonal Architecture (Ports & Adapters)**:
 
 - **Domain (`js/domain/`)**: Pure JavaScript business logic (`workspace.js` for state diffing and operation generation; `services/calculations.js` for progress, member shares, and deadline calculations) with zero external framework dependencies.
-- **Application (`js/application/`)**: Use-case orchestration (`WorkspaceService.js`) and repository/notifier port contracts (`ports/`).
+- **Application (`js/application/`)**: Use-case orchestration (`use-cases/WorkspaceService.js`) and the repository port contract (`ports/WorkspaceRepository.js`).
 - **Adapters (`js/adapters/`)**:
-  - **Inbound (`inbound/pages/`)**: Dedicated ES module page controllers (`authController.js`, `dashboardController.js`, `projectsController.js`, `projectDetailsController.js`, `tasksController.js`, `resourcesController.js`, `membersController.js`, `reportsController.js`, `settingsController.js`) that bind DOM events and render views.
-  - **Outbound (`outbound/`)**: `SupabaseWorkspaceRepo.js` for Supabase Auth, RPC calls, and Storage operations, plus `ui/` adapters for the shared navigation shell, search autocomplete, notifications, and toast alerts.
-- **Composition Root (`js/main/`)**: `config.js` holds environment credentials, and `container.js` wires together all adapters and services for the page controllers.
+  - **Inbound (`inbound/`)**: `ui.js` provides the shared navigation shell, search autocomplete, notification bell menu, and toast alerts. `pages/` holds one ES module controller per page (`dashboardController.js`, `projectsController.js`, `projectDetailsController.js`, `tasksController.js`, `resourcesController.js`, `membersController.js`, `reportsController.js`, `settingsController.js`) that binds DOM events and renders views. The sign-in and create-account logic runs inline inside `index.html`.
+  - **Outbound (`outbound/`)**: `supabase/SupabaseWorkspaceRepo.js` handles Supabase Auth, RPC calls, and Storage operations, and `supabase/client.js` creates the Supabase client. `browser/BrowserNotifier.js` shows error messages and redirects in the browser.
+- **Composition Root (`js/main/`)**: `config.js` holds the Supabase URL and publishable key, and `container.js` wires together all adapters and services for the page controllers.
 
 ## 🗄️ Database Structure
 
@@ -181,8 +181,8 @@ GroupSync/
 │   │       └── WorkspaceService.js          # Application state and use-case orchestration
 │   └── adapters/
 │       ├── inbound/
+│       │   ├── ui.js                        # Shared shell, search, bell menu, and toasts
 │       │   └── pages/
-│       │       ├── authController.js        # Login and registration controller
 │       │       ├── dashboardController.js   # Dashboard overview controller
 │       │       ├── projectsController.js    # Projects list and creation controller
 │       │       ├── projectDetailsController.js # Kanban board and activity controller
@@ -193,11 +193,12 @@ GroupSync/
 │       │       └── settingsController.js    # Theme, notification, and profile controller
 │       └── outbound/
 │           ├── supabase/
+│           │   ├── client.js                # Creates the Supabase client
 │           │   └── SupabaseWorkspaceRepo.js # Supabase RPC, Auth, and Storage adapter
-│           └── ui/
-│               └── BrowserNotifier.js       # Shared shell, search, bell menu, and toasts
+│           └── browser/
+│               └── BrowserNotifier.js       # Error messages and page redirects
 │
-├── index.html                               # Sign in / create account
+├── index.html                               # Sign in / create account (login logic is inline)
 ├── dashboard.html                           # Workspace overview
 ├── projects.html                            # All projects grid
 ├── project-details.html                     # Single project Kanban board & activity log
@@ -237,7 +238,7 @@ Follow these steps to connect GroupSync to your own Supabase backend:
 
    ```js
    window.GROUPSYNC_CONFIG = {
-     SUPABASE_URL: '[https://YOUR-PROJECT-ID.supabase.co](https://YOUR-PROJECT-ID.supabase.co)',
+     SUPABASE_URL: 'https://YOUR-PROJECT-ID.supabase.co',
      SUPABASE_KEY: 'YOUR-PUBLISHABLE-KEY'
    };
    ```
