@@ -183,7 +183,7 @@ GroupSync/
 │       ├── inbound/
 │       │   ├── ui.js                        # Shared shell, search, bell menu, and toasts
 │       │   └── pages/
-│       │       ├── authController.js   # authentication controller
+│       │       ├── authController.js        # authentication controller
 │       │       ├── dashboardController.js   # Dashboard overview controller
 │       │       ├── projectsController.js    # Projects list and creation controller
 │       │       ├── projectDetailsController.js # Kanban board and activity controller
