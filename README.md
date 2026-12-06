@@ -8,19 +8,21 @@ GroupSync is a web-based project management platform designed to help students o
 
 Built with collaboration and accountability in mind, GroupSync helps student teams stay organized, manage deadlines, and keep track of individual contributions throughout the project lifecycle.
 
-GroupSync is a static website (HTML, CSS and JavaScript) that talks directly to [Supabase](https://supabase.com) for accounts, data and file storage. There is no server to install, so it runs on any device with a web browser.
+GroupSync is a static frontend application (HTML5, CSS3, and modular ES6+ JavaScript) structured around **Hexagonal Architecture (Ports & Adapters)**. It communicates directly with [Supabase](https://supabase.com) for authentication, PostgreSQL database RPCs, and private file storage—requiring no custom backend server.
 
 ## 🌐 Live Application
 
-**Website:** [https://groupsync.freepage.cc/](https://groupsync.freepage.cc/)
+**Website:** [https://groupsync.freepage.cc](https://groupsync.freepage.cc)
 
-The site is hosted on InfinityFree as plain static files. All data is stored in Supabase.
+The site is hosted on InfinityFree as static files, with all application state, authentication, and file storage powered by Supabase.
 
 ## 📑 Table of Contents
 
 - [Key Features](#-key-features)
 - [Technologies Used](#️-technologies-used)
+- [Run It Online](#-run-it-online)
 - [Run It Locally](#-run-it-locally)
+- [Architecture](#️-architecture)
 - [Database Structure](#️-database-structure)
 - [Project Structure](#-project-structure)
 - [Deployment](#-deployment)
@@ -36,70 +38,77 @@ The site is hosted on InfinityFree as plain static files. All data is stored in 
 ### 👤 User Account Management
 
 - Create an account and securely sign in with Supabase Auth.
-- Manage your profile and sign out from any page.
+- Manage your profile email and sign out from any page.
 
 ### 📁 Project Management
 
-- Create and manage multiple projects.
-- Set project descriptions, deadlines, and statuses.
-- View project details, a task board, and an activity log in one place.
-- Project owners can delete a project, including its tasks, files, and members.
+- Create and manage multiple group projects with target deadlines and descriptions.
+- View project details, an interactive Kanban task board (To Do, Doing, Done), and a filterable activity log in one place.
+- Project owners can delete a project along with its associated tasks, members, and uploaded storage files.
 
 ### ✅ Task Management
 
-- Create and assign tasks to team members.
-- Set task priorities and due dates.
-- Track task progress through To Do, Doing, and Done.
+- Create and assign tasks to project members with priority levels and due dates.
+- Track task progress across dashboard previews, the tasks table, and the project Kanban board.
+- Automatically highlight overdue or urgent tasks.
 
 ### 👥 Team Collaboration
 
-- Invite members by email. Invitations must be accepted before a person joins.
-- Assign project roles such as Owner and Member.
-- Owners can change roles and remove members.
+- Invite members by email; invitations remain pending until accepted by the recipient.
+- Assign project roles (`Owner` and `Member`).
+- Project owners can promote/demote roles and remove members from projects.
 
 ### 📚 Resource Management
 
-- Upload files (up to 25 MB) and share links.
-- Files are stored in a private Supabase Storage bucket and downloaded through short-lived signed links.
-- Filter resources by project or category, and see which project each resource belongs to.
+- Upload files (up to 25 MB) and share external links categorized by project and resource type.
+- Files are stored in a private Supabase Storage bucket and downloaded via short-lived signed URLs.
 
 ### 📊 Reports and Progress Monitoring
 
-- View progress, overdue tasks, weekly completions, and each member's contribution.
-- Report on a single project or on all projects together.
+- View overall completion progress, overdue tasks, weekly task completions, and per-member contribution charts.
+- Filter analytics by an individual project or across all projects.
 
 ### 🔔 Notifications
 
-- Get notified when someone invites you to a project.
-- Get notified when a task is assigned to you.
-- Get notified when a project you belong to is deleted.
-- Mark notifications as read or clear them from the bell menu.
+- Receive real-time notifications for project invitations, task assignments, deadline updates, role changes, and project deletions.
+- Accept or decline project invitations directly from the notification bell menu, mark items as read, or clear notifications.
 
 ### ⚙️ User Settings
 
-- Toggle dark mode.
-- Manage notification and visibility preferences.
+- Toggle between Light Mode and Dark Mode.
+- Configure notification and account/project visibility preferences.
 
 ## 🛠️ Technologies Used
 
 | Technology | Purpose |
 | ---------- | ------- |
-| HTML5 | Website structure |
-| CSS3 | Styling and responsive layouts |
-| JavaScript | Frontend functionality and interactions |
-| Supabase (PostgreSQL) | Database, authentication, and file storage |
-| supabase-js | Browser client for the Supabase API |
-| Lucide | Icons |
-| Git & GitHub | Version control and collaboration |
-| InfinityFree | Static hosting for the live site |
+| HTML5 | Semantic page structure across all 9 views |
+| CSS3 | Custom variables, responsive layouts, and Dark Mode theming |
+| JavaScript (ES Modules) | Modular frontend structured with Hexagonal Architecture |
+| Supabase (PostgreSQL) | Relational database, RPC business logic, Auth, and Storage |
+| supabase-js (v2) | Browser client for Supabase Auth, RPC, and Storage APIs |
+| Lucide | UI iconography |
+| Git & GitHub | Version control and team collaboration |
+| InfinityFree | Static web hosting for the live deployment |
+
+## 🌐 Run It Online
+
+No installation or local server is required to use the hosted version of GroupSync:
+
+1. Open **[https://groupsync.freepage.cc](https://groupsync.freepage.cc)** in any modern web browser (Chrome, Edge, Firefox, or Safari).
+2. Click **Create Account** to register with your name, email, and password, or **Sign In** if you already have an account.
+3. From the **Dashboard** or **My Projects** page, click **Create Project** to start a new workspace—or click the **notification bell** icon in the top-right corner to accept a project invitation from a teammate.
+4. Create and assign tasks, invite members by email, upload shared files (up to 25 MB), and monitor progress from the **Reports** tab.
+
+> **Note:** Free Supabase projects automatically pause after ~7 days of inactivity. If signing in or loading workspace data fails on your first visit after a quiet period, ask the project owner to restore the database from the Supabase dashboard and refresh the page.
 
 ## 💻 Run It Locally
 
-No PHP, MySQL, or XAMPP is needed. You only need a way to serve static files.
+Because GroupSync uses native JavaScript ES Modules (`type="module"`), pages must be served over HTTP rather than opened directly via `file://`. No PHP, Node backend, or XAMPP is required.
 
 1. Download or clone this repository.
-2. Open a terminal in the project folder (the one that contains `index.html`).
-3. Start a local web server with one of these:
+2. Open a terminal in the project root folder (the folder containing `index.html`).
+3. Start any local static server:
 
    ```bash
    python -m http.server 8000
@@ -115,106 +124,136 @@ No PHP, MySQL, or XAMPP is needed. You only need a way to serve static files.
 4. Open **http://localhost:8000** in your browser.
 5. Choose **Create Account**, then sign in.
 
-The Supabase URL and publishable key are already set in `js/config.js`, so the app connects to the project's Supabase backend right away. Everyone who runs the project with this configuration shares the same data. To use a separate database, see [Using Your Own Supabase Project](#-using-your-own-supabase-project).
+The Supabase project URL and publishable key are configured in `js/main/config.js`, so the app connects to Supabase immediately. To connect your own database instance, see [Using Your Own Supabase Project](#-using-your-own-supabase-project).
 
-> The first request after a quiet week can fail. Free Supabase projects pause after about a week of inactivity. The project owner can restore it from the Supabase dashboard.
+## 🏗️ Architecture
+
+GroupSync separates business rules from UI rendering and Supabase infrastructure using **Hexagonal Architecture (Ports & Adapters)**:
+
+- **Domain (`js/domain/`)**: Pure JavaScript business logic (`workspace.js` for state diffing and operation generation; `services/calculations.js` for progress, member shares, and deadline calculations) with zero external framework dependencies.
+- **Application (`js/application/`)**: Use-case orchestration (`WorkspaceService.js`) and repository/notifier port contracts (`ports/`).
+- **Adapters (`js/adapters/`)**:
+  - **Inbound (`inbound/pages/`)**: Dedicated ES module page controllers (`authController.js`, `dashboardController.js`, `projectsController.js`, `projectDetailsController.js`, `tasksController.js`, `resourcesController.js`, `membersController.js`, `reportsController.js`, `settingsController.js`) that bind DOM events and render views.
+  - **Outbound (`outbound/`)**: `SupabaseWorkspaceRepo.js` for Supabase Auth, RPC calls, and Storage operations, plus `ui/` adapters for the shared navigation shell, search autocomplete, notifications, and toast alerts.
+- **Composition Root (`js/main/`)**: `config.js` holds environment credentials, and `container.js` wires together all adapters and services for the page controllers.
 
 ## 🗄️ Database Structure
 
-GroupSync uses a PostgreSQL database hosted on Supabase.
+GroupSync uses a PostgreSQL database hosted on Supabase:
 
 | Table | Description |
 | ----- | ----------- |
-| `profiles` | One row per user: display name, color, and settings. Linked to Supabase Auth. |
-| `projects` | Project details, group code, and ownership. |
-| `project_members` | Connects users to projects and stores their role (Owner or Member). |
-| `project_invitations` | Pending, accepted, and declined invitations. |
-| `tasks` | Tasks with assignee, priority, due date, and status. |
-| `resources` | Shared files and links. Files point to the private storage bucket. |
-| `notifications` | User notifications and read status. |
-| `project_logs` | The activity log shown on each project. |
+| `profiles` | One row per user storing display name, avatar color, email, and user settings. Linked to Supabase Auth. |
+| `projects` | Project metadata, deadlines, group codes, and creator ownership. |
+| `project_members` | Junction table linking users to projects with their assigned role (`Owner` or `Member`). |
+| `project_invitations` | Pending, accepted, and declined project invitations. |
+| `tasks` | Project tasks with assignee, priority, due date, and status (`Pending`, `In Progress`, `Completed`). |
+| `resources` | Shared links and file metadata pointing to objects in the private storage bucket. |
+| `notifications` | Per-user notifications and read status. |
+| `project_logs` | Audit trail displayed in each project's Activity tab. |
 
-Most reads and writes go through database functions (RPC), such as `get_workspace`, `apply_ops`, `get_report`, `get_activity`, `search_workspace`, `respond_invitation`, `delete_project`, `add_file_resource`, and the notification helpers. These functions check that the signed-in user belongs to the project before returning or changing anything.
+Reads and writes are executed through PostgreSQL `SECURITY DEFINER` RPC functions (`get_workspace`, `apply_ops`, `get_report`, `get_activity`, `search_workspace`, `respond_invitation`, `delete_project`, `add_file_resource`, `get_resource_file`, and notification helpers) that verify project membership before returning or mutating data.
 
-Uploaded files live in the private `resources` Storage bucket, in a folder named after the project id.
+Uploaded files are stored in the private `resources` Storage bucket under `<project_id>/<uuid>.<ext>`.
 
 ## 📂 Project Structure
 
-```
+```text
 GroupSync/
 │
 ├── css/
-│   ├── variables.css
-│   ├── layout.css
-│   └── components.css
+│   ├── variables.css                        # Design tokens and light/dark theme variables
+│   ├── layout.css                           # Sidebar, topbar, and responsive page shells
+│   └── components.css                       # Cards, modals, tables, badges, and forms
 │
 ├── js/
-│   ├── config.js            # Supabase URL and publishable key
-│   ├── supabase-client.js   # Creates the Supabase client
-│   ├── storage.js           # Loads and saves workspace data
-│   ├── calculations.js      # Progress calculations
-│   └── ui.js                # Shared layout, bell, search, logout
+│   ├── main/
+│   │   ├── config.js                        # Supabase URL and publishable key
+│   │   └── container.js                     # Dependency injection and service wiring
+│   ├── domain/
+│   │   ├── workspace.js                     # Workspace state helpers and diff engine
+│   │   └── services/
+│   │       └── calculations.js              # Progress, contribution, and deadline math
+│   ├── application/
+│   │   ├── ports/
+│   │   │   └── WorkspaceRepository.js       # Repository port interface
+│   │   └── use-cases/
+│   │       └── WorkspaceService.js          # Application state and use-case orchestration
+│   └── adapters/
+│       ├── inbound/
+│       │   └── pages/
+│       │       ├── authController.js        # Login and registration controller
+│       │       ├── dashboardController.js   # Dashboard overview controller
+│       │       ├── projectsController.js    # Projects list and creation controller
+│       │       ├── projectDetailsController.js # Kanban board and activity controller
+│       │       ├── tasksController.js       # Task management controller
+│       │       ├── resourcesController.js   # File upload and link sharing controller
+│       │       ├── membersController.js     # Team roster and invitations controller
+│       │       ├── reportsController.js     # Analytics and charts controller
+│       │       └── settingsController.js    # Theme, notification, and profile controller
+│       └── outbound/
+│           ├── supabase/
+│           │   └── SupabaseWorkspaceRepo.js # Supabase RPC, Auth, and Storage adapter
+│           └── ui/
+│               └── BrowserNotifier.js       # Shared shell, search, bell menu, and toasts
 │
-├── index.html               # Sign in / create account
-├── dashboard.html
-├── projects.html
-├── project-details.html
-├── tasks.html
-├── resources.html
-├── members.html
-├── reports.html
-├── settings.html
+├── index.html                               # Sign in / create account
+├── dashboard.html                           # Workspace overview
+├── projects.html                            # All projects grid
+├── project-details.html                     # Single project Kanban board & activity log
+├── tasks.html                               # Task list and filters
+├── resources.html                           # Shared files and links
+├── members.html                             # Project members and role management
+├── reports.html                             # Progress and contribution reports
+├── settings.html                            # Theme, notification, and profile settings
 │
 └── README.md
 ```
 
 ## 🚀 Deployment
 
-GroupSync is a set of static files, so it can be hosted anywhere that serves HTML.
+GroupSync consists solely of static assets and can be deployed to any static host.
 
 **InfinityFree (current live site):**
 
-1. Open the File Manager (or connect with FTP) in your InfinityFree account.
-2. Upload the `.html` files and the `css/` and `js/` folders into `htdocs`, so that `index.html` sits directly inside `htdocs`.
-3. In the Supabase dashboard, go to **Authentication → URL Configuration**. Set the **Site URL** to the live address and add it to **Redirect URLs**.
-4. Open the site over **https**, hard refresh (Ctrl+Shift+R), then create an account and test.
+1. Connect via FTP (e.g., FileZilla using `ftpupload.net`) or open the File Manager in your InfinityFree control panel.
+2. Upload all `.html` files along with the `css/` and `js/` folders directly into `htdocs/` so that `index.html` resides at `htdocs/index.html` *(tip: use FTP or upload a single `.zip` and extract it inside `htdocs/` to avoid browser file manager rate limits)*.
+3. Enable Free SSL on your domain so the app runs over **HTTPS** (required by browsers for `crypto.randomUUID()` during file uploads).
+4. In the Supabase dashboard, go to **Authentication → URL Configuration**, set **Site URL** to `https://groupsync.freepage.cc`, and add it to **Redirect URLs**.
+5. Open the live site over `https://`, hard refresh (`Ctrl + Shift + R`), and verify sign-in and file uploads.
 
-Pushing to GitHub does not update InfinityFree automatically. After changing files, upload the changed ones again. GitHub Pages, Netlify, and Vercel can also host the same files and redeploy on every push.
+Pushing changes to GitHub does not automatically sync to InfinityFree; re-upload modified files whenever you update the frontend. The same static files can also be deployed to GitHub Pages, Netlify, or Vercel.
 
 ## 🔧 Using Your Own Supabase Project
 
-Use this if you want your own private copy of the data.
+Follow these steps to connect GroupSync to your own Supabase backend:
 
-1. Create a project at [supabase.com](https://supabase.com).
-2. Open the **SQL Editor** and run the database schema from `supabase/schema.sql` (tables, functions, triggers, and access rules).
-3. Go to **Storage**, create a **private** bucket named `resources`, and add the storage policies from the schema file.
-4. Go to **Authentication → Providers → Email** and turn **Confirm email** off, unless you set up email sending.
-5. Go to **Project Settings → API** and copy the **Project URL** and the **publishable (anon) key**.
-6. Put them in `js/config.js`:
+1. Create a new project at [supabase.com](https://supabase.com).
+2. Open the **SQL Editor** and execute the database schema (tables, RPC functions, triggers, and RLS policies).
+3. Go to **Storage**, create a **private** bucket named `resources`, and apply the storage access policies for authenticated project members.
+4. Go to **Authentication → Providers → Email** and disable **Confirm email** (unless custom SMTP is configured).
+5. Go to **Project Settings → API** and copy your **Project URL** and **publishable (`anon`) key**.
+6. Update `js/main/config.js`:
 
    ```js
    window.GROUPSYNC_CONFIG = {
-     SUPABASE_URL: 'https://YOUR-PROJECT-ID.supabase.co',
+     SUPABASE_URL: '[https://YOUR-PROJECT-ID.supabase.co](https://YOUR-PROJECT-ID.supabase.co)',
      SUPABASE_KEY: 'YOUR-PUBLISHABLE-KEY'
    };
    ```
-7. Add `http://localhost:8000` (and your live address) under **Authentication → URL Configuration → Redirect URLs**.
 
-Never put the `service_role` or secret key in this project. The publishable key is designed to be visible in the browser.
+7. Add `http://localhost:8000` and your live domain under **Authentication → URL Configuration → Redirect URLs**.
+
+Never place your `service_role` secret key in `js/main/config.js`.
 
 ## 🔒 Security Considerations
 
-GroupSync applies these practices:
-
-- Accounts and password hashing are handled by Supabase Auth. Passwords are never stored by the app.
-- Database functions check project membership before returning or changing data, and only project owners can delete a project or change roles.
-- Uploaded files are kept in a private storage bucket and downloaded through signed links that expire after 60 seconds.
-- Only the publishable key is shipped to the browser. Secret keys are never part of the project.
-- Foreign keys keep related records consistent.
+- **Authentication:** Passwords and session tokens are managed exclusively by Supabase Auth.
+- **Server-Side Authorization:** PostgreSQL RPC functions verify project membership and `Owner` privileges before reading or mutating data.
+- **Private File Storage:** Uploaded files reside in a private bucket and are served through temporary signed URLs that expire after 60 seconds.
+- **Public Key Isolation:** Only the client-safe publishable key is exposed in the browser.
 
 ## 🎯 Project Objectives
-
-GroupSync aims to:
 
 - Simplify student group project management.
 - Improve communication and collaboration among team members.
